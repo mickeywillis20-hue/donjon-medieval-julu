@@ -17,4 +17,3 @@
  // ------------------------------------------------------------------ Fabrique d'un élément
  export function createItem(type, M) {
    const info = ITEM_TYPES[type];
-   let g;

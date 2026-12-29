@@ -1,0 +1,11 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2507,7 +2507,7 @@
+   updateCamera(dt);
+   updateMinimap(dt);
+   updateWallFade(dt);
+-  updateSun();
++  updateSun(dt);
+   if (waterMat) waterMat.uniforms.time.value = elapsed;
+   renderReflection();
+   if (postActive()) renderPost();

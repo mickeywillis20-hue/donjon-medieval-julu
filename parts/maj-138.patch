@@ -1,0 +1,10 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2499,6 +2499,7 @@
+   updateCreatures(dt);
+   updateBossTelegraph();
+   updatePropsAnim(dt);
++  if (dungeonGroup) updateDungeonDecor(dungeonGroup, elapsed, dt, touchCfg.calm);
+   updateBeams(dt);
+   updateParticles(dt);
+   updateSelectionRing();
