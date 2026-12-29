@@ -65,5 +65,5 @@
 -  audio.setSound(audioCfg.sound); audio.setMusic(audioCfg.music);
 +  audio.setSound(audioCfg.sound); audio.setVolume(audioCfg.volume); audio.setMusic(audioCfg.music);
  }
- function saveAudioCfg() { try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioCfg)); } catch (e) {}
+ function saveAudioCfg() { try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioCfg)); } catch (e) {} }
  function applyAudioUI() {

@@ -1,0 +1,30 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -3015,6 +3015,7 @@
+         drag.moved = true;
+         const entry = items.find(it => it.id === drag.id);
+         if (entry) {
++          pushUndo(); drag.hist = true;
+           selectItem(entry.id);
+           const g = pickGround(e.clientX, e.clientY);
+           if (g) { drag.ox = entry.x - g.x; drag.oz = entry.z - g.z; }
+@@ -3043,6 +3044,7 @@
+           if (ncx !== entry.cx || ncz !== entry.cz) {
+             const test = { type: entry.type, cx: ncx, cz: ncz, rotY: entry.rotY };
+             if (canPlaceRoom(grid, test, entry)) {
++              if (!drag.hist) { pushUndo(); drag.hist = true; }
+               const p = cellToWorld(ncx, ncz);
+               entry.cx = ncx; entry.cz = ncz; entry.x = p.x; entry.z = p.z;
+               rebuildDungeon(); updateSelectionRing(); autosave();
+@@ -3114,5 +3116,10 @@
+   get audioCfg() { return audioCfg; },
+   get maps() { return mapsStore; },
+   get doors() { return dungeonDoors; },
+-  setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState, switchMap, saveRun, applySavedRun, shareMapCode, importMapCode
++  get meta() { return meta; },
++  get stats() { return runStats; },
++  get tutorial() { return { done: tutorialDone, step: tutorialStep }; },
++  get runSlot() { return runSlot; },
++  get undoCount() { return undoStack.length; },
++  setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState, switchMap, saveRun, applySavedRun, shareMapCode, importMapCode, saveSlot, loadSlot, renderSlots, undoMap, redoMap, copySelected, pasteCopied, randomMap, buyUpgrade
+ };

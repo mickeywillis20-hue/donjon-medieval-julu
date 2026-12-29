@@ -1,0 +1,15 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2906,6 +2906,12 @@
+     input.keys[e.code] = true;
+     if (e.code === 'KeyE' && !e.repeat) setMode(mode === 'play' ? 'editor' : 'play');
+     if (e.code === 'Escape') { selectItem(null); activeRoomType = null; if (mode === 'editor') renderPalette(); }
++    if (mode === 'editor' && (e.ctrlKey || e.metaKey)) {
++      if (e.code === 'KeyZ' && !e.shiftKey) { e.preventDefault(); undoMap(); }
++      else if (e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey)) { e.preventDefault(); redoMap(); }
++      else if (e.code === 'KeyC') { e.preventDefault(); copySelected(); }
++      else if (e.code === 'KeyV') { e.preventDefault(); pasteCopied(); }
++    }
+     if ((e.code === 'Delete' || e.code === 'Backspace') && mode === 'editor' && selectedId) deleteSelected();
+     if (e.code === 'Space' && mode === 'play' && runActive) { e.preventDefault(); attackHeld = true; }
+   });
