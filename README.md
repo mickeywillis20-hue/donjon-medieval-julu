@@ -36,7 +36,7 @@ Qualité **Auto / Bas / Moyen / Haut** : Auto choisit **Moyen** sur téléphone.
 ## Fichiers
 
 - `index.html`, `styles.css` : interface tactile (mobile-first, en français)
-- `js/main.js` : moteur, caméra, jeu, éditeur, post-traitement, interface
+- `js/main.js` (assemblé à la publication depuis `parts/main-1.txt`, `main-2.txt`, `main-3.txt`) : moteur, caméra, jeu, éditeur, post-traitement, interface
 - `js/world.js` : grille du donjon, murs et portes automatiques, pont, gouffre, lagune
 - `js/catalog.js` : salles, éléments, palettes, statistiques des créatures
 - `js/items.js` : construction 3D des éléments et pièges (textures peintes procédurales)
@@ -44,7 +44,7 @@ Qualité **Auto / Bas / Moyen / Haut** : Auto choisit **Moyen** sur téléphone.
 - `js/character.js` : le chevalier
 - `js/materials.js` : matériaux PBR, shader des vitraux et des faisceaux
 - `js/textures.js`, `js/noise.js` : textures procédurales (normales, rugosité, AO, vitraux, ciel HDRI) et bruit
-- `sw.js`, `manifest.webmanifest`, `icons/`, `icon.svg` : installation sur l'écran d'accueil et hors ligne
+- `sw.js`, `manifest.webmanifest`, `icon.svg`, `icons/`, `tools/make-icons.mjs` : installation sur l'écran d'accueil et hors ligne (icônes PNG générées par le script)
 - `.github/workflows/publier.yml` : publication sur GitHub Pages
 
 ## Comment jouer en 3 étapes
