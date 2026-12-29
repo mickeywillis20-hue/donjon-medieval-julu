@@ -102,4 +102,3 @@
  
    // Empêche les glissements de l'interface de tourner la caméra
    for (const id of ['hud', 'editor-ui', 'help', 'quality-panel', 'end']) {
-   }
