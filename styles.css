@@ -28,10 +28,10 @@ button,select,input{font-family:inherit}
 #hint{position:fixed;top:calc(102px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:15;max-width:92vw;text-align:center;padding:6px 13px;border-radius:999px;font-size:.82rem;font-weight:600;background:rgba(18,11,8,.66);border:1px solid rgba(255,190,120,.22);color:var(--tx);text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;backdrop-filter:blur(4px)}
 
 /* ---------- Commandes tactiles du jeu ---------- */
-#joy{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;z-index:25;background:radial-gradient(circle at 50% 45%,rgba(255,190,120,.2),rgba(20,12,8,.55) 70%);border:2px solid rgba(255,190,120,.45);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 18px rgba(0,0,0,.35);touch-action:none}
-#joy-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe2ae,#ff9f3a 65%,#c76a1c);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 -3px 6px rgba(120,55,5,.55);pointer-events:none;will-change:transform}
+#joy{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));width:142px;height:142px;border-radius:50%;z-index:25;background:radial-gradient(circle at 50% 45%,rgba(255,190,120,.2),rgba(20,12,8,.55) 70%);border:2px solid rgba(255,190,120,.45);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 18px rgba(0,0,0,.35);touch-action:none}
+#joy-knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe2ae,#ff9f3a 65%,#c76a1c);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 -3px 6px rgba(120,55,5,.55);pointer-events:none;will-change:transform}
 #btn-attack{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));z-index:25;width:92px;height:92px;border-radius:50%;border:2px solid rgba(255,210,138,.8);background:radial-gradient(circle at 35% 30%,#ffd98f,#e8802a 62%,#9c4a12);color:#2a1405;font-size:2rem;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px rgba(0,0,0,.5),inset 0 -4px 8px rgba(110,50,5,.55);touch-action:none;cursor:pointer}
-#btn-attack:active{transform:scale(.93)}
+#btn-attack:active,#btn-attack.pressed{transform:scale(.93);filter:brightness(1.12)}
 body.mode-editor #joy,body.mode-editor #btn-attack,body.mode-editor #hint{display:none}
 
 /* ---------- Éditeur ---------- */
@@ -115,5 +115,5 @@ body.mode-editor #editor-ui{display:flex}
 
 /* ---------- Petits écrans ---------- */
 @media (max-width:380px){.hud-btn{padding:8px 9px;font-size:.82rem}.stat{padding:3px 7px;font-size:.78rem}.pal-btn{min-width:56px;height:58px}}
-@media (max-height:700px){.pal-btn{min-width:56px;height:54px}#sel-panel{padding:5px 9px 4px}.slider-row input[type=range]{height:28px}#joy{width:112px;height:112px}#btn-attack{width:82px;height:82px;font-size:1.8rem}}
+@media (max-height:700px){.pal-btn{min-width:56px;height:54px}#sel-panel{padding:5px 9px 4px}.slider-row input[type=range]{height:28px}#joy{width:126px;height:126px}#btn-attack{width:86px;height:86px;font-size:1.8rem}}
 @media (min-width:760px){#editor-ui{max-width:760px;left:50%;transform:translateX(-50%)}}
