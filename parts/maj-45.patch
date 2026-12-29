@@ -1,0 +1,20 @@
+--- a/js/audio.js
++++ b/js/audio.js
+@@ -113,6 +113,17 @@
+     if (musicOn) startMusic();
+   },
+   setSound: function (on) { soundOn = !!on; },
++  setVolume: function (v) {
++    volume = Math.max(0, Math.min(1, Number(v) || 0));
++    if (master) master.gain.value = 0.55 * volume;
++  },
++  setTheme: function (key) {
++    if (!THEMES[key] || key === musicTheme) return;
++    musicTheme = key;
++    musicStep = 0;
++    stopMusic();
++    if (ctx && musicOn) startMusic();
++  },
+   setMusic: function (on) {
+     musicOn = !!on;
+     if (!musicOn) stopMusic();

@@ -1,0 +1,47 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -162,6 +162,44 @@
+ function applyAudioUI() {
+   if (ui.chkSound) ui.chkSound.checked = audioCfg.sound;
+   if (ui.chkMusic) ui.chkMusic.checked = audioCfg.music;
++  if (ui.tVolume) { ui.tVolume.value = Math.round(audioCfg.volume * 100); ui.vVolume.textContent = Math.round(audioCfg.volume * 100) + ' %'; }
++  audio.setSound(audioCfg.sound); audio.setVolume(audioCfg.volume); audio.setMusic(audioCfg.music);
++}
++
++// ------------------------------------------------------------------ Progression du chevalier (or en banque)
++let meta = { gold: 0, sword: 0, armor: 0 };
++const UP_COST = { sword: [50, 100, 200], armor: [40, 90, 180] };
++const UP_MAX = 3;
++function loadMeta() {
++  try {
++    const s = JSON.parse(localStorage.getItem(META_KEY) || 'null');
++    if (s) {
++      meta.gold = Math.max(0, Math.round(num(s.gold, 0)));
++      meta.sword = clamp(Math.round(num(s.sword, 0)), 0, UP_MAX);
++      meta.armor = clamp(Math.round(num(s.armor, 0)), 0, UP_MAX);
++    }
++  } catch (e) {}
++}
++function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} }
++function updateMetaUI() {
++  if (ui.metaInfo) ui.metaInfo.textContent = 'Or en banque : ' + meta.gold + ' · Épée ' + meta.sword + '/' + UP_MAX + ' · Vie ' + meta.armor + '/' + UP_MAX + '.';
++  if (ui.upSword) {
++    if (meta.sword >= UP_MAX) { ui.upSword.textContent = '🗡️ Épée au niveau maximum'; ui.upSword.disabled = true; }
++    else { const c = UP_COST.sword[meta.sword]; ui.upSword.textContent = '🗡️ Épée +1 (' + c + ' or) — niveau ' + meta.sword + '/' + UP_MAX; ui.upSword.disabled = meta.gold < c; }
++  }
++  if (ui.upArmor) {
++    if (meta.armor >= UP_MAX) { ui.upArmor.textContent = '❤️ Vie au niveau maximum'; ui.upArmor.disabled = true; }
++    else { const c = UP_COST.armor[meta.armor]; ui.upArmor.textContent = '❤️ Vie +20 (' + c + ' or) — niveau ' + meta.armor + '/' + UP_MAX; ui.upArmor.disabled = meta.gold < c; }
++  }
++}
++function buyUpgrade(kind) {
++  const lvl = meta[kind] || 0;
++  if (lvl >= UP_MAX) { toast('Amélioration déjà au niveau maximum.'); return; }
++  const cost = UP_COST[kind][lvl];
++  if (meta.gold < cost) { toast('Pas assez d’or en banque (' + cost + ' or nécessaires). Termine une partie pour gagner de l’or.'); return; }
++  meta.gold -= cost; meta[kind] = lvl + 1;
++  saveMeta(); updateMetaUI(); audio.sfx('chest');
++  toast(kind === 'sword' ? '🗡️ Épée améliorée ! +1 dégât à chaque coup.' : '❤️ Vie améliorée ! +20 points de vie maximum.');
+ }
+ function postActive() { return !!(FX.grading || FX.motionblur); }
+ 

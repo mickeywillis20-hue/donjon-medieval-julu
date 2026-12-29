@@ -1,0 +1,11 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -182,6 +182,8 @@
+         if (same) continue;
+         const kind = occ(nc, nr) ? 'door' : 'wall';
+         const e = { c, r, dc, dr, ry, kind, type: typeAt[idx], id: roomAt[idx], nid: occ(nc, nr) ? roomAt[nidx] : 0 };
++        // Frontière entre deux salles : une seule arête par contact (pas de mur en double dans la porte).
++        if (kind === 'door' && e.id > e.nid) continue;
+         edges.push(e);
+         if (kind === 'door') {
+           const key = Math.min(e.id, e.nid) + '-' + Math.max(e.id, e.nid);

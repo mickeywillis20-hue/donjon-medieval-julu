@@ -1,0 +1,12 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -315,6 +315,9 @@
+   ui.selQuality.value = qualityMode;
+   applyTouchUI();
+   applyAudioUI();
++  updateMetaUI();
++  renderSlots();
++  updateEditButtons();
+   if (ui.selDiff) ui.selDiff.value = difficulty;
+   const setLoad = async (t) => { ui.loadingText.textContent = t; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
+   await setLoad('Préparation de la scène…');

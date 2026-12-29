@@ -1,0 +1,10 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -162,7 +162,6 @@
+ function applyAudioUI() {
+   if (ui.chkSound) ui.chkSound.checked = audioCfg.sound;
+   if (ui.chkMusic) ui.chkMusic.checked = audioCfg.music;
+-  audio.setSound(audioCfg.sound); audio.setMusic(audioCfg.music);
+ }
+ function postActive() { return !!(FX.grading || FX.motionblur); }
+ 

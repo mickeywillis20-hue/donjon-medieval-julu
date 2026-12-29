@@ -1,0 +1,78 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -221,6 +221,7 @@
+ let items = [];          // salles (kind:'room') et éléments (kind:'item')
+ let itemSeq = 1;
+ let selectedId = null;
++let undoStack = [], redoStack = [], copiedEntry = null;
+ let mode = 'play';       // 'play' | 'editor'
+ let activeRoomType = null;
+ let paletteCat = 'salles';
+@@ -244,6 +245,46 @@
+ let runSaveT = 0;
+ let miniCtx = null, minimapT = 0;
+ let perfCheck = { start: 0, frames: 0, done: false };
++let runSlot = 0;
++let runStats = { time: 0, kills: 0, damage: 0, banked: false };
++let tutorialDone = false, tutorialStep = 0, tutorialMoved = 0, bossBarNear = false;
++const TUTORIAL_STEPS = [
++  'Marche avec le joystick (ou ZQSD / WASD / flèches).',
++  'Ouvre une porte ou ramasse un trésor (clé, or, coffre…).',
++  'Attaque un monstre avec le bouton ⚔️ (ou Espace).',
++  'Bats le gardien du trône, puis sors par le portail bleu 🌀.'
++];
++function loadTutorial() {
++  try { tutorialDone = localStorage.getItem(TUTO_KEY) === '1'; } catch (e) {}
++}
++function saveTutorial() { try { localStorage.setItem(TUTO_KEY, tutorialDone ? '1' : '0'); } catch (e) {} }
++function renderTutorial() {
++  if (!ui.tuto) return;
++  if (mode !== 'play' || tutorialDone || !runActive) { ui.tuto.classList.add('hidden'); return; }
++  if (tutorialStep >= TUTORIAL_STEPS.length) { tutorialDone = true; saveTutorial(); ui.tuto.classList.add('hidden'); return; }
++  ui.tuto.classList.remove('hidden');
++  ui.tutoStep.textContent = '🧭 Étape ' + (tutorialStep + 1) + ' / ' + TUTORIAL_STEPS.length;
++  ui.tutoText.textContent = TUTORIAL_STEPS[tutorialStep];
++}
++function tutoAdvance(expected) {
++  if (tutorialDone || tutorialStep !== expected) return;
++  tutorialStep++;
++  if (tutorialStep >= TUTORIAL_STEPS.length) {
++    tutorialDone = true; saveTutorial(); audio.sfx('win');
++    toast('🎉 Tutoriel terminé ! Bonne aventure, chevalier !');
++  } else {
++    audio.sfx('ui');
++    toast('✅ Étape réussie !');
++  }
++  renderTutorial();
++}
++function skipTutorial() {
++  tutorialDone = true; saveTutorial(); renderTutorial();
++  toast('Tutoriel passé. Tu peux relire l’aide avec le bouton ?');
++}
++function loadSlotChoice() {
++  try { const v = parseInt(localStorage.getItem(SLOT_KEY) || '0', 10); runSlot = (v === 1 || v === 2) ? v : 0; } catch (e) { runSlot = 0; }
++}
+ 
+ const charState = { pos: new THREE.Vector3(0, 0, 0), yaw: 0, speed: 0, prevSpeed: 0, accel: 0, phase: 0, vel: new THREE.Vector3() };
+ const cameraState = { yaw: 0, pitch: 0.8, dist: 11.5, pos: new THREE.Vector3(0, 9, 14), target: new THREE.Vector3(), focus: new THREE.Vector3() };
+@@ -256,13 +297,18 @@
+   loadTouch();
+   loadDifficulty();
+   loadAudioCfg();
++  loadMeta();
++  loadTutorial();
++  loadSlotChoice();
+   ui = {};
+   for (const id of ['loading', 'loading-text', 'scene', 'hud', 'btn-mode', 'btn-quality', 'btn-help', 'help', 'help-close',
+     'hint', 'joy', 'joy-knob', 'btn-attack', 'editor-ui', 'palette-tabs', 'palette', 'sel-panel', 'sel-name', 'btn-center',
+     'btn-del', 'btn-desel', 's-rot', 's-height', 's-scale', 'v-rot', 'v-height', 'v-scale', 'ed-status', 'btn-save', 'btn-reset',
+     'toast', 'effects-list', 'quality-panel', 'sel-quality', 'fx-list', 'fx-close', 'fx-reset', 'hp-fill', 'hp-text', 'keys-count',
+-    'gold-count', 'rooms-count', 'end', 'end-title', 'end-text', 'end-btn',
+-    'pause', 'pause-btn', 't-joy-size', 'v-joy-size', 't-joy-sens', 'v-joy-sens',
++    'gold-count', 'rooms-count', 'end', 'end-title', 'end-text', 'end-stats', 'end-btn',
++    'pause', 'pause-btn', 't-joy-size', 'v-joy-size', 't-joy-sens', 'v-joy-sens', 't-btn-size', 'v-btn-size', 'chk-calm', 't-volume', 'v-volume',
++    'tuto', 'tuto-step', 'tuto-text', 'tuto-skip', 'boss-bar', 'boss-fill', 'slot-list', 'meta-info', 'up-sword', 'up-armor',
++    'btn-undo', 'btn-redo', 'btn-copy', 'btn-paste', 'btn-random',
+     'minimap', 'sel-diff', 'chk-sound', 'chk-music', 'sel-map', 'btn-share', 'btn-import']) {
+     ui[id.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = document.getElementById(id);
+   }
