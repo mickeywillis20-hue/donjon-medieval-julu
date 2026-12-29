@@ -1,0 +1,77 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -170,16 +170,50 @@
+       if (typeof s.sound === 'boolean') audioCfg.sound = s.sound;
+       if (typeof s.music === 'boolean') audioCfg.music = s.music;
+       if (typeof s.volume === 'number') audioCfg.volume = clamp(s.volume, 0, 1);
++      if (typeof s.muted === 'boolean') audioCfg.muted = s.muted;
+     }
+   } catch (e) {}
+-  audio.setSound(audioCfg.sound); audio.setVolume(audioCfg.volume); audio.setMusic(audioCfg.music);
++  audio.setSound(audioCfg.muted ? false : audioCfg.sound); audio.setVolume(audioCfg.volume); audio.setMusic(audioCfg.muted ? false : audioCfg.music);
+ }
+ function saveAudioCfg() { try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioCfg)); } catch (e) {} }
+ function applyAudioUI() {
+   if (ui.chkSound) ui.chkSound.checked = audioCfg.sound;
+   if (ui.chkMusic) ui.chkMusic.checked = audioCfg.music;
+   if (ui.tVolume) { ui.tVolume.value = Math.round(audioCfg.volume * 100); ui.vVolume.textContent = Math.round(audioCfg.volume * 100) + ' %'; }
+-  audio.setSound(audioCfg.sound); audio.setVolume(audioCfg.volume); audio.setMusic(audioCfg.music);
++  if (ui.btnMute) {
++    ui.btnMute.textContent = audioCfg.muted ? '🔇' : '🔊';
++    ui.btnMute.setAttribute('aria-label', audioCfg.muted ? 'Rétablir le son' : 'Couper le son');
++    ui.btnMute.title = audioCfg.muted ? 'Rétablir le son' : 'Couper le son';
++    ui.btnMute.classList.toggle('muted', !!audioCfg.muted);
++  }
++  audio.setSound(audioCfg.muted ? false : audioCfg.sound); audio.setVolume(audioCfg.volume); audio.setMusic(audioCfg.muted ? false : audioCfg.music);
++}
++
++// Records par donjon : victoires, meilleur temps, or total ramassé (gardés sur ce téléphone)
++let records = { wins: {}, best: {}, gold: {} };
++function loadRecords() {
++  try {
++    const s = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
++    if (s && typeof s === 'object') {
++      for (const k of ['wins', 'best', 'gold']) {
++        if (!s[k] || typeof s[k] !== 'object') continue;
++        for (const m of Object.keys(s[k])) {
++          const v = num(s[k][m], 0);
++          if (v > 0) records[k][m] = k === 'best' ? Math.floor(v) : Math.floor(v);
++        }
++      }
++    }
++  } catch (e) {}
++}
++function saveRecords() { try { localStorage.setItem(STATS_KEY, JSON.stringify(records)); } catch (e) {} }
++function renderRecords() {
++  if (!ui.recordList) return;
++  const keys = ['depart', 'chateau', 'caverne', 'defi'];
++  ui.recordList.innerHTML = keys.map(k => {
++    const w = records.wins[k] || 0, best = records.best[k], gold = records.gold[k] || 0;
++    const bt = typeof best === 'number' && best >= 0 ? Math.floor(best / 60) + ' min ' + String(best % 60).padStart(2, '0') + ' s' : '—';
++    return '<div class="slot-row record-row"><span class="slot-name">' + (MAP_LABELS[k] || k) + '<em>🏆 ' + w + ' victoire' + (w > 1 ? 's' : '') + ' · ⏱️ ' + bt + ' · 💰 ' + gold + ' or</em></span></div>';
++  }).join('');
+ }
+ 
+ // ------------------------------------------------------------------ Progression du chevalier (or en banque)
+@@ -226,7 +260,8 @@
+ let terrainMesh;
+ let waterMesh, waterMat, reflectionCam, reflectionRT, reflTexMatrix = new THREE.Matrix4();
+ let dungeonGroup = null, grid = null, waterRect = null;
+-let dungeonWalls = [], wallFadeMats = [], wallFadeScanT = 0, wallBlocked = new Set();
++let dungeonWalls = [], wallFadeMats = [], wallFadeScanT = 0, wallBlocked = new Set(), wallHold = new Map();
++let bossTele = null, hurtShield = null;
+ let dungeonDoors = [];
+ let character, charShadow, selectionRing;
+ let particles;
+@@ -298,6 +333,11 @@
+   tutorialDone = true; saveTutorial(); renderTutorial();
+   toast('Tutoriel passé. Tu peux relire l’aide avec le bouton ?');
+ }
++function finishTutorial() {
++  if (tutorialDone) return;
++  tutorialDone = true; saveTutorial(); renderTutorial();
++  toast('🎉 Tutoriel terminé ! Bonne aventure, chevalier !');
++}
+ function loadSlotChoice() {
+   try { const v = parseInt(localStorage.getItem(SLOT_KEY) || '0', 10); runSlot = (v === 1 || v === 2) ? v : 0; } catch (e) { runSlot = 0; }
+ }

@@ -1,0 +1,41 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2896,6 +2896,21 @@
+     applyTouchUI(); saveTouch();
+     toast(touchCfg.calm ? 'Mode sans clignotement activé.' : 'Mode sans clignotement coupé.');
+   });
++  if (ui.tTextSize) ui.tTextSize.addEventListener('input', () => {
++    touchCfg.textScale = clamp(+ui.tTextSize.value, 85, 130);
++    applyTouchUI(); saveTouch();
++  });
++  if (ui.chkContrast) ui.chkContrast.addEventListener('change', () => {
++    touchCfg.contrast = !!ui.chkContrast.checked;
++    applyTouchUI(); saveTouch();
++    toast(touchCfg.contrast ? 'Murs en contraste élevé activés.' : 'Contraste normal rétabli.');
++  });
++  if (ui.btnMute) ui.btnMute.addEventListener('click', () => {
++    audioCfg.muted = !audioCfg.muted;
++    applyAudioUI(); saveAudioCfg(); audio.unlock();
++    if (!audioCfg.muted) audio.sfx('ui');
++    toast(audioCfg.muted ? '🔇 Son coupé.' : '🔊 Son rétabli.');
++  });
+ 
+   // Qualité et menu des 12 effets
+   ui.selQuality.addEventListener('change', () => {
+@@ -2908,7 +2923,7 @@
+   });
+   ui.btnQuality.addEventListener('click', () => {
+     ui.qualityPanel.classList.toggle('hidden');
+-    if (!ui.qualityPanel.classList.contains('hidden')) { updateFxIndicators(); renderSlots(); updateMetaUI(); }
++    if (!ui.qualityPanel.classList.contains('hidden')) { updateFxIndicators(); renderSlots(); updateMetaUI(); renderRecords(); }
+   });
+   ui.fxClose.addEventListener('click', () => ui.qualityPanel.classList.add('hidden'));
+   ui.qualityPanel.addEventListener('click', (e) => { if (e.target === ui.qualityPanel) ui.qualityPanel.classList.add('hidden'); });
+@@ -3247,5 +3262,7 @@
+   get tutorial() { return { done: tutorialDone, step: tutorialStep }; },
+   get runSlot() { return runSlot; },
+   get undoCount() { return undoStack.length; },
++  get records() { return records; },
++  get dx() { return { shield: hurtShield, tele: bossTele }; },
+   setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState, switchMap, saveRun, applySavedRun, shareMapCode, importMapCode, saveSlot, loadSlot, renderSlots, undoMap, redoMap, copySelected, pasteCopied, randomMap, buyUpgrade
+ };

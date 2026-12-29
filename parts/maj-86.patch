@@ -1,0 +1,92 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -354,6 +354,7 @@
+   loadDifficulty();
+   loadAudioCfg();
+   loadMeta();
++  loadRecords();
+   loadTutorial();
+   loadSlotChoice();
+   ui = {};
+@@ -365,13 +366,15 @@
+     'pause', 'pause-btn', 't-joy-size', 'v-joy-size', 't-joy-sens', 'v-joy-sens', 't-btn-size', 'v-btn-size', 'chk-calm', 't-volume', 'v-volume',
+     'tuto', 'tuto-step', 'tuto-text', 'tuto-skip', 'boss-bar', 'boss-fill', 'slot-list', 'meta-info', 'up-sword', 'up-armor',
+     'btn-undo', 'btn-redo', 'btn-copy', 'btn-paste', 'btn-random',
+-    'minimap', 'sel-diff', 'chk-sound', 'chk-music', 'sel-map', 'btn-share', 'btn-import']) {
++    'minimap', 'sel-diff', 'chk-sound', 'chk-music', 'sel-map', 'btn-share', 'btn-import',
++    'btn-mute', 't-text-size', 'v-text-size', 'chk-contrast', 'record-list']) {
+     ui[id.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = document.getElementById(id);
+   }
+   ui.selQuality.value = qualityMode;
+   applyTouchUI();
+   applyAudioUI();
+   updateMetaUI();
++  renderRecords();
+   renderSlots();
+   updateEditButtons();
+   if (ui.selDiff) ui.selDiff.value = difficulty;
+@@ -434,6 +437,11 @@
+     charShadow.rotation.x = -Math.PI / 2;
+     scene.add(charShadow);
+   }
++  // Bouclier d'invulnérabilité : bulle bleue autour du chevalier après un coup
++  hurtShield = new THREE.Mesh(new THREE.SphereGeometry(1.15, 20, 14), new THREE.MeshBasicMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }));
++  hurtShield.position.y = 1.38; hurtShield.visible = false; hurtShield.renderOrder = 2;
++  character.add(hurtShield);
++  initBossTelegraph();
+   buildSelectionRing();
+   particles = createParticles(170);
+ 
+@@ -636,7 +644,7 @@
+     for (const fm of wallFadeMats) fm.dispose();
+     scene.remove(dungeonGroup); dungeonGroup = null;
+   }
+-  wallFadeMats = []; dungeonWalls = []; wallBlocked = new Set(); wallFadeScanT = 0; dungeonDoors = [];
++  wallFadeMats = []; dungeonWalls = []; wallBlocked = new Set(); wallHold.clear(); wallFadeScanT = 0; dungeonDoors = [];
+   grid = buildGrid(rooms);
+   const res = buildDungeon(rooms, grid, M);
+   dungeonGroup = res.group;
+@@ -656,6 +664,7 @@
+     o.material = fm;
+     wallFadeMats.push(fm); dungeonWalls.push(o);
+   });
++  applyContrast();
+   if (ui.roomsCount) ui.roomsCount.textContent = String(rooms.length);
+   if (selectedId) updateSelectionRing();
+ }
+@@ -1589,6 +1598,7 @@
+   player.maxHp = 100 + (meta.armor || 0) * 20;
+   player.hp = player.maxHp; player.keys = 0; player.gold = 0; player.invuln = 0; player.attackCd = 0; player.attackT = 0;
+   player.dead = false; player.won = false; player.armor = 0; player.sword = 1;
++  if (hurtShield) hurtShield.visible = false;
+   runStats = { time: 0, kills: 0, damage: 0, banked: false };
+   if (!tutorialDone) { tutorialStep = 0; tutorialMoved = 0; }
+   bossBarNear = false;
+@@ -1629,8 +1639,18 @@
+ 
+ function showEnd(kind) {
+   if (ui.tuto) ui.tuto.classList.add('hidden');
++  if (hurtShield) hurtShield.visible = false;
+   if (!runStats.banked) {
+     meta.gold += player.gold; runStats.banked = true;
++    // Records du donjon : or total, victoires et meilleur temps
++    const mk = currentMapKey;
++    records.gold[mk] = (records.gold[mk] || 0) + Math.max(0, player.gold);
++    if (kind === 'win') {
++      records.wins[mk] = (records.wins[mk] || 0) + 1;
++      const t = Math.max(0, Math.floor(runStats.time));
++      if (typeof records.best[mk] !== 'number' || t < records.best[mk]) records.best[mk] = t;
++    }
++    saveRecords(); renderRecords();
+     saveMeta(); updateMetaUI(); renderSlots();
+   }
+   const total = Math.max(0, Math.floor(runStats.time));
+@@ -1761,7 +1781,7 @@
+ function win() {
+   if (player.won || player.dead) return;
+   player.won = true;
+-  tutoAdvance(3);
++  finishTutorial();
+   clearSavedRun();
+   audio.sfx('win');
+   emitBurst(charState.pos.x, 1.5, charState.pos.z, 26, 0.4, 0.9, 1.0);

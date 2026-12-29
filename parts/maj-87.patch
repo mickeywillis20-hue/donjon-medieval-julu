@@ -1,0 +1,146 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2033,6 +2033,14 @@
+   character.rotation.y = cs.yaw;
+   charShadow.position.set(cs.pos.x, 0.05, cs.pos.z);
+   charShadow.material.opacity = 0.85;
++  if (hurtShield) {
++    const on = player.invuln > 0 && !player.dead && !player.won;
++    hurtShield.visible = on;
++    if (on) {
++      hurtShield.material.opacity = touchCfg.calm ? 0.26 : 0.18 + 0.09 * (0.5 + 0.5 * Math.sin(elapsed * 14));
++      hurtShield.rotation.y = elapsed * 0.9;
++    }
++  }
+ 
+   if (movingNow && canAct) {
+     const stepIndex = Math.floor(cs.phase / Math.PI), prevStep = Math.floor(prevPhase / Math.PI);
+@@ -2041,6 +2049,7 @@
+   if (!canAct) return;
+ 
+   player.invuln = Math.max(0, player.invuln - dt);
++  if (hurtShield) hurtShield.visible = player.invuln > 0;
+   player.attackCd = Math.max(0, player.attackCd - dt);
+   if (attackHeld && player.attackCd <= 0) startAttack();
+   if (padAtk && player.attackCd <= 0) startAttack();
+@@ -2325,15 +2334,19 @@
+ }
+ 
+ // ------------------------------------------------------------------ Murs transparents
+-// Un mur qui passe entre la caméra et le chevalier devient transparent (au lieu de seulement rapprocher la caméra).
++// Un mur qui passe entre la caméra et le chevalier devient transparent.
++// Anti-vibration : un mur reste bloqué 0,45 s après le dernier rayon touché (hystérésis),
++// et il s'efface vite puis revient doucement, sans clignoter au moindre mouvement de caméra.
+ const _wallRay = new THREE.Raycaster();
+ const _wallFrom = new THREE.Vector3(), _wallDir = new THREE.Vector3();
++const WALL_HOLD = 0.45;
+ function updateWallFade(dt) {
+   if (!dungeonWalls.length) return;
++  if (mode !== 'play') wallHold.clear();
++  for (const [w, t] of wallHold) { if (t - dt <= 1e-4) wallHold.delete(w); else wallHold.set(w, t - dt); }
+   wallFadeScanT -= dt;
+   if (wallFadeScanT <= 0) {
+-    wallFadeScanT = 0.08;
+-    wallBlocked = new Set();
++    wallFadeScanT = 0.06;
+     if (mode === 'play' && camera) {
+       _wallFrom.copy(camera.position);
+       const targets = [[charState.pos.x, 1.0, charState.pos.z], [charState.pos.x, 1.9, charState.pos.z]];
+@@ -2345,17 +2358,18 @@
+         _wallRay.set(_wallFrom, _wallDir);
+         _wallRay.near = 0.1; _wallRay.far = Math.max(0.1, dist - 0.3);
+         const hits = _wallRay.intersectObjects(dungeonWalls, false);
+-        for (const h of hits) wallBlocked.add(h.object);
++        for (const h of hits) wallHold.set(h.object, WALL_HOLD);
+       }
+     }
+-  }
+-  const k = Math.min(1, dt * 10);
+-  const targetOpacity = 0.25;
++    wallBlocked = new Set(wallHold.keys());
++  }
++  const targetOpacity = 0.28;
+   for (const w of dungeonWalls) {
+-    const target = wallBlocked.has(w) ? targetOpacity : 1;
++    const blocked = wallHold.has(w);
++    const target = blocked ? targetOpacity : 1;
+     let cur = w.userData.fade === undefined ? 1 : w.userData.fade;
+-    cur += (target - cur) * k;
+-    if (Math.abs(target - cur) < 0.01) cur = target;
++    cur += (target - cur) * Math.min(1, dt * (blocked ? 14 : 6.5));
++    if (Math.abs(target - cur) < 0.008) cur = target;
+     w.userData.fade = cur;
+     const fm = w.userData.fadeMat;
+     if (fm) {
+@@ -2380,6 +2380,38 @@
+   }
+ }
+ 
++// Cercles rouges au sol pendant la préparation de l'onde de choc du boss
++function initBossTelegraph() {
++  const g = new THREE.Group();
++  const mk = (geo, color, opacity, y, order) => {
++    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
++    m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = order; g.add(m); return m;
++  };
++  const disc = mk(new THREE.CircleGeometry(6.4, 48), 0xff3b2a, 0.14, 0.06, 3);
++  const border = mk(new THREE.RingGeometry(6.18, 6.4, 48), 0xff7a54, 0.9, 0.07, 4);
++  const inner = mk(new THREE.RingGeometry(0.82, 1.0, 36), 0xffd27a, 0.9, 0.08, 5);
++  g.visible = false; scene.add(g);
++  bossTele = { group: g, disc, border, inner, k: 0 };
++}
++function updateBossTelegraph() {
++  if (!bossTele) return;
++  let boss = null;
++  if (mode === 'play' && runActive && !player.dead && !player.won) {
++    boss = items.find(e => e.type === 'boss' && e.rt && e.rt.alive && e.rt.state === 'attack' && e.rt.attackKind === 'slam' && (e.rt.attackT || 0) < 0.72);
++  }
++  if (!boss) { bossTele.group.visible = false; bossTele.k = 0; return; }
++  const k = clamp((boss.rt.attackT || 0) / 0.72, 0, 1);
++  bossTele.k = k; bossTele.group.visible = true;
++  const bx = boss.rt.px !== undefined ? boss.rt.px : boss.x, bz = boss.rt.pz !== undefined ? boss.rt.pz : boss.z;
++  bossTele.group.position.set(bx, 0, bz);
++  const pulse = touchCfg.calm ? 1 : 1 + 0.04 * Math.sin(elapsed * 12);
++  bossTele.disc.material.opacity = 0.12 + 0.16 * k;
++  bossTele.disc.scale.setScalar(pulse);
++  bossTele.border.material.opacity = 0.72 + 0.28 * k;
++  bossTele.inner.scale.setScalar(0.75 + (1 - k) * 5.45); // l'anneau se referme vers le centre
++  bossTele.inner.material.opacity = 0.65 + 0.35 * k;
++}
++
+ function updateSun() {
+   const focus = mode === 'play' ? charState.pos : cameraState.target;
+   sunLight.position.set(focus.x + SUN_DIR.x * 120, focus.y + SUN_DIR.y * 120 + 4, focus.z + SUN_DIR.z * 120);
+@@ -2412,6 +2444,7 @@
+     if (runActive && !player.dead && !player.won) runStats.time += dt;
+   }
+   updateCreatures(dt);
++  updateBossTelegraph();
+   updatePropsAnim(dt);
+   updateBeams(dt);
+   updateParticles(dt);
+@@ -2561,13 +2594,13 @@
+ function snapshotMap() { return JSON.stringify(mapData().items); }
+ function pushUndo() {
+   undoStack.push(snapshotMap());
+-  if (undoStack.length > 40) undoStack.shift();
++  if (undoStack.length > UNDO_MAX) undoStack.shift();
+   redoStack.length = 0;
+   updateEditButtons();
+ }
+ function updateEditButtons() {
+-  if (ui.btnUndo) ui.btnUndo.disabled = !undoStack.length;
+-  if (ui.btnRedo) ui.btnRedo.disabled = !redoStack.length;
++  if (ui.btnUndo) { ui.btnUndo.disabled = !undoStack.length; ui.btnUndo.title = 'Annuler (' + undoStack.length + '/' + UNDO_MAX + ' max)'; }
++  if (ui.btnRedo) { ui.btnRedo.disabled = !redoStack.length; ui.btnRedo.title = 'Rétablir (' + UNDO_MAX + ' annulations max)'; }
+   if (ui.btnPaste) ui.btnPaste.disabled = !copiedEntry;
+ }
+ function restoreMapSnapshot(str) {
+@@ -2590,6 +2623,7 @@
+ function redoMap() {
+   if (!redoStack.length) { toast('Rien à rétablir.'); return; }
+   undoStack.push(snapshotMap());
++  if (undoStack.length > UNDO_MAX) undoStack.shift();
+   restoreMapSnapshot(redoStack.pop());
+   toast('↷ Action rétablie.');
+ }
