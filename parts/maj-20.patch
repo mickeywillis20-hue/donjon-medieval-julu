@@ -1,0 +1,68 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -694,20 +801,39 @@
+   };
+ }
+ 
+-function loadOrCreateMap() {
+-  let data = null;
++function defaultMapsStore() {
++  const maps = {};
++  for (const k of MAP_KEYS) maps[k] = defaultMapFor(k);
++  return { current: 'depart', maps };
++}
++function readMapsStore() {
++  try {
++    const raw = localStorage.getItem(MAPS_KEY);
++    if (raw) {
++      const s = JSON.parse(raw);
++      if (s && s.maps && typeof s.maps === 'object') {
++        for (const k of MAP_KEYS) if (!Array.isArray(s.maps[k]) || !s.maps[k].length) s.maps[k] = defaultMapFor(k);
++        if (MAP_KEYS.indexOf(s.current) < 0) s.current = 'depart';
++        return s;
++      }
++    }
++  } catch (e) {}
++  // Reprise de l'ancienne sauvegarde à une seule carte
++  const base = defaultMapsStore();
+   try {
+     const raw = localStorage.getItem(SAVE_KEY);
+     if (raw) {
+-      const parsed = JSON.parse(raw);
+-      if (parsed && Array.isArray(parsed.items) && parsed.items.length) data = parsed.items;
+-    }
+-  } catch (e) { data = null; }
+-  if (!data) {
+-    data = defaultMap();
+-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, items: data })); } catch (e) {}
+-  }
+-  loadData(data);
++      const p = JSON.parse(raw);
++      if (p && Array.isArray(p.items) && p.items.length) base.maps.depart = p.items;
++    }
++  } catch (e) {}
++  return base;
++}
++function loadOrCreateMap() {
++  mapsStore = readMapsStore();
++  currentMapKey = mapsStore.current;
++  if (ui.selMap) ui.selMap.value = currentMapKey;
++  loadData(mapsStore.maps[currentMapKey]);
+ }
+ 
+ let saveTimer = null;
+@@ -719,7 +845,13 @@
+ function saveNow(quiet) {
+   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+   try {
+-    localStorage.setItem(SAVE_KEY, JSON.stringify(mapData()));
++    const md = mapData();
++    localStorage.setItem(SAVE_KEY, JSON.stringify(md));
++    if (mapsStore) {
++      mapsStore.current = currentMapKey;
++      mapsStore.maps[currentMapKey] = md.items;
++      localStorage.setItem(MAPS_KEY, JSON.stringify(mapsStore));
++    }
+     if (ui.edStatus) {
+       const d = new Date();
+       ui.edStatus.textContent = 'Sauvegardé sur ce téléphone · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');

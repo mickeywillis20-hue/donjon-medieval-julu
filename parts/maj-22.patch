@@ -1,0 +1,56 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1121,13 +1318,14 @@
+   const t = e.type;
+   if (CREATURE_STATS[t]) {
+     const st = CREATURE_STATS[t];
+-    e.rt = { alive: true, hp: st.hp, maxHp: st.hp, state: 'idle', phase: Math.random() * 6, cd: 0.6, attackT: 0, deadT: 0, fallDir: Math.random() < 0.5 ? 1 : -1, px: e.x, pz: e.z };
++    const hp = Math.max(1, Math.round(st.hp * diff.hp));
++    e.rt = { alive: true, hp, maxHp: hp, state: 'idle', phase: Math.random() * 6, cd: 0.6, attackT: 0, deadT: 0, fallDir: Math.random() < 0.5 ? 1 : -1, px: e.x, pz: e.z };
+     e.group.visible = true; e.group.rotation.z = 0;
+     e.group.position.set(e.x, e.y, e.z); e.group.rotation.y = e.rotY;
+     return;
+   }
+   if (t === 'coffre') { e.rt = { opened: false }; if (e.group.userData.lid) e.group.userData.lid.rotation.x = 0; e.group.visible = true; }
+-  else if (t === 'cle' || t === 'or' || t === 'herbes') { e.rt = { taken: false }; e.group.visible = true; }
++  else if (t === 'cle' || t === 'or' || t === 'herbes' || t === 'potion' || t === 'bouclier') { e.rt = { taken: false }; e.group.visible = true; }
+   else if (t === 'piques') { e.rt = { offset: ((e.x * 0.37 + e.z * 0.21) % 2.6 + 2.6) % 2.6, up: false }; if (e.group.userData.spikes) e.group.userData.spikes.position.y = -0.8; }
+   else if (t === 'dalle') { e.rt = { state: 'idle', t: 0, y: 3.3 }; if (e.group.userData.slab) e.group.userData.slab.position.y = 3.3; }
+   else e.rt = e.rt || {};
+@@ -1142,14 +1340,15 @@
+   charState.pos.set(start.x, 0, start.z);
+   charState.yaw = Math.PI; charState.speed = 0; charState.prevSpeed = 0; charState.vel.set(0, 0, 0);
+   player.hp = player.maxHp; player.keys = 0; player.gold = 0; player.invuln = 0; player.attackCd = 0; player.attackT = 0;
+-  player.dead = false; player.won = false;
++  player.dead = false; player.won = false; player.armor = 0; player.sword = 1;
+   for (const e of items) if (e.kind === 'item') initRuntime(e);
+   cameraState.yaw = charState.yaw + Math.PI; cameraState.pitch = 0.8; cameraState.dist = 11.5;
+   cameraState.focus.set(start.x, 0, start.z); cameraState.target.set(start.x, 2, start.z);
+   const cp = Math.cos(cameraState.pitch), sp = Math.sin(cameraState.pitch);
+   cameraState.pos.set(start.x + Math.sin(charState.yaw) * cp * cameraState.dist, 2 + sp * cameraState.dist, start.z + Math.cos(charState.yaw) * cp * cameraState.dist);
+-  runActive = true; mapDirty = false; hintTimer = 0;
++  runActive = true; mapDirty = false; hintTimer = 0; runSaveT = 2;
+   paused = false; if (ui.pause) ui.pause.classList.add('hidden');
++  clearSavedRun();
+   hideEnd(); updateHud();
+   if (ui.hint) ui.hint.textContent = '';
+ }
+@@ -1182,13 +1381,18 @@
+ 
+ function hurtPlayer(dmg) {
+   if (player.dead || player.won || player.invuln > 0) return;
++  // Difficulté et bouclier réduisent les dégâts reçus
++  dmg = Math.max(1, Math.round(dmg * diff.dmg * (player.armor ? 0.65 : 1)));
+   player.hp = Math.max(0, player.hp - dmg);
+   player.invuln = 0.85;
++  audio.sfx('hurt');
+   emitBurst(charState.pos.x, 1.2, charState.pos.z, 6, 1.0, 0.25, 0.2);
+   updateHud();
+   if (player.hp <= 0) {
+     player.dead = true;
+     character.rotation.z = 1.4;
++    clearSavedRun();
++    audio.sfx('lose');
+     showEnd('dead');
+   }
+ }

@@ -1,0 +1,74 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -793,6 +925,71 @@
+       e.group.position.set(e.rt.px, e.y, e.rt.pz);
+       e.group.rotation.z = e.rt.alive ? 0 : 1.45;
+     }
++    if (e.type === 'coffre') {
++      e.rt.opened = !!r.opened;
++      if (e.group.userData.lid) e.group.userData.lid.rotation.x = e.rt.opened ? -1.75 : 0;
++    }
++    if (e.rt.taken !== undefined) { e.rt.taken = !!r.taken; e.group.visible = !e.rt.taken; }
++    if (e.type === 'caisse' && r.x !== undefined) { e.x = num(r.x, e.x); e.z = num(r.z, e.z); applyTransform(e); }
++  }
++  updateHud();
++  return true;
++}
++
++// ------------------------------------------------------------------ Partager / importer une carte (code texte)
++function encodeMapCode(data) {
++  const json = JSON.stringify({ v: 1, items: data });
++  return 'DM1:' + btoa(unescape(encodeURIComponent(json)));
++}
++function decodeMapCode(code) {
++  code = String(code || '').trim();
++  if (code.indexOf('DM1:') !== 0) throw new Error('Code inconnu');
++  const json = decodeURIComponent(escape(atob(code.slice(4))));
++  const obj = JSON.parse(json);
++  if (!obj || !Array.isArray(obj.items) || !obj.items.length) throw new Error('Carte vide');
++  return obj.items;
++}
++function shareMapCode() {
++  const code = encodeMapCode(mapData().items);
++  const done = () => toast('📤 Code de la carte copié ! Colle-le dans un message.');
++  const fallback = () => { try { window.prompt('Copie ce code et envoie-le :', code); } catch (e) {} };
++  if (navigator.clipboard && navigator.clipboard.writeText) {
++    navigator.clipboard.writeText(code).then(done).catch(fallback);
++  } else fallback();
++}
++function importMapCode() {
++  let code = null;
++  try { code = window.prompt('Colle ici le code de la carte reçue :'); } catch (e) { return; }
++  if (!code) return;
++  let data;
++  try { data = decodeMapCode(code); } catch (e) { toast('❌ Code de carte invalide.'); return; }
++  if (!confirm('Remplacer la carte actuelle par la carte importée ?')) return;
++  for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
++  items = []; selectedId = null; itemSeq = 1;
++  loadData(data);
++  saveNow(true);
++  selectItem(null);
++  clearSavedRun();
++  const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
++  if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); charState.pos.set(p.x, 0, p.z); }
++  toast('📥 Carte importée !');
++}
++
++// ------------------------------------------------------------------ Changer de donjon sans effacer les autres
++function switchMap(key) {
++  if (!mapsStore || key === currentMapKey || MAP_KEYS.indexOf(key) < 0) return;
++  mapsStore.maps[currentMapKey] = mapData().items;
++  currentMapKey = key; mapsStore.current = key;
++  for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
++  items = []; selectedId = null; itemSeq = 1;
++  loadData(mapsStore.maps[key]);
++  saveNow(true);
++  selectItem(null);
++  clearSavedRun();
++  const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
++  if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); charState.pos.set(p.x, 0, p.z); }
++  if (ui.selMap) ui.selMap.value = key;
++  toast('🗺️ Donjon « ' + (MAP_LABELS[key] || key) + ' » chargé. Chaque donjon garde sa carte.');
+ }
+ 
+ // ================================================================== PARTICULES (poussière, braises)

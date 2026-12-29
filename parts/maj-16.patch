@@ -1,0 +1,73 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -729,6 +729,70 @@
+   } catch (e) {
+     toast('Sauvegarde impossible (stockage plein ?)');
+   }
++}
++
++// ------------------------------------------------------------------ Partie en cours : sauvegarde et reprise
++function runSig() {
++  const s = JSON.stringify(mapData().items);
++  let h = 0;
++  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
++  return items.length + ':' + h;
++}
++function readSavedRun() {
++  try { const raw = localStorage.getItem(RUN_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
++  return null;
++}
++function clearSavedRun() {
++  try { localStorage.removeItem(RUN_KEY); } catch (e) {}
++}
++function saveRun() {
++  if (mode !== 'play' || !runActive || paused || player.dead || player.won) return;
++  const data = {
++    v: 1, sig: runSig(), hp: player.hp, keys: player.keys, gold: player.gold,
++    armor: player.armor, sword: player.sword,
++    x: +charState.pos.x.toFixed(2), z: +charState.pos.z.toFixed(2), yaw: +charState.yaw.toFixed(3), camYaw: +cameraState.yaw.toFixed(3),
++    items: {}
++  };
++  for (const e of items) {
++    if (e.kind !== 'item' || !e.rt) continue;
++    const r = {};
++    if (e.rt.hp !== undefined) {
++      r.alive = !!e.rt.alive; r.hp = e.rt.hp; r.px = +e.rt.px.toFixed(2); r.pz = +e.rt.pz.toFixed(2);
++      r.revived = !!e.rt.revived; r.willRevive = !!e.rt.willRevive;
++    }
++    if (e.type === 'coffre') r.opened = !!e.rt.opened;
++    if (e.rt.taken !== undefined) r.taken = !!e.rt.taken;
++    if (e.type === 'caisse') { r.x = +e.x.toFixed(2); r.z = +e.z.toFixed(2); }
++    data.items[e.id] = r;
++  }
++  try { localStorage.setItem(RUN_KEY, JSON.stringify(data)); } catch (e) {}
++}
++function applySavedRun(data) {
++  if (!data || data.sig !== runSig()) return false;
++  player.hp = clamp(num(data.hp, player.maxHp), 1, player.maxHp);
++  player.keys = Math.max(0, Math.round(num(data.keys, 0)));
++  player.gold = Math.max(0, Math.round(num(data.gold, 0)));
++  player.armor = data.armor ? 1 : 0;
++  player.sword = data.sword >= 2 ? 2 : 1;
++  charState.pos.set(num(data.x, charState.pos.x), 0, num(data.z, charState.pos.z));
++  charState.yaw = num(data.yaw, charState.yaw);
++  cameraState.yaw = num(data.camYaw, cameraState.yaw);
++  cameraState.focus.set(charState.pos.x, 0, charState.pos.z);
++  cameraState.target.set(charState.pos.x, 2, charState.pos.z);
++  const cp = Math.cos(cameraState.pitch), sp = Math.sin(cameraState.pitch);
++  cameraState.pos.set(charState.pos.x + Math.sin(cameraState.yaw) * cp * cameraState.dist, 2 + sp * cameraState.dist, charState.pos.z + Math.cos(cameraState.yaw) * cp * cameraState.dist);
++  for (const e of items) {
++    const r = data.items ? data.items[e.id] : null;
++    if (!r || e.kind !== 'item' || !e.rt) continue;
++    if (e.rt.hp !== undefined) {
++      e.rt.alive = !!r.alive; e.rt.hp = num(r.hp, e.rt.hp);
++      e.rt.px = num(r.px, e.x); e.rt.pz = num(r.pz, e.z);
++      e.rt.revived = !!r.revived; e.rt.willRevive = !!r.willRevive;
++      e.rt.state = e.rt.alive ? 'idle' : 'dead'; e.rt.deadT = 0; e.rt.cd = 0.6; e.rt.attackT = 0;
++      e.group.visible = true;
++      e.group.position.set(e.rt.px, e.y, e.rt.pz);
++      e.group.rotation.z = e.rt.alive ? 0 : 1.45;
++    }
+ }
+ 
+ // ================================================================== PARTICULES (poussière, braises)

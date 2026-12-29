@@ -1,0 +1,72 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -26,11 +26,16 @@
+ import { createItem } from './items.js';
+ import { createCharacter } from './character.js';
+ import { updateCreature } from './creatures.js';
++import { audio } from './audio.js';
+ 
+ const SAVE_KEY = 'julu-donjon-medieval-v1';
+ const QUALITY_KEY = 'julu-donjon-medieval-quality-v1';
+ const FX_KEY = 'julu-donjon-medieval-fx-v1';
+ const TOUCH_KEY = 'julu-donjon-medieval-touch-v1';
++const RUN_KEY = 'julu-donjon-medieval-run-v1';
++const MAPS_KEY = 'julu-donjon-medieval-maps-v1';
++const DIFF_KEY = 'julu-donjon-medieval-difficulty-v1';
++const AUDIO_KEY = 'julu-donjon-medieval-audio-v1';
+ 
+ // ================================================================== 1. QUALITÉ ET EFFETS
+ // Chaque qualité donne un préréglage des 12 effets ; l'utilisateur peut ensuite régler chaque effet.
+@@ -115,6 +120,35 @@
+   if (ui.tJoySize) { ui.tJoySize.value = Math.round(touchCfg.size); ui.vJoySize.textContent = Math.round(touchCfg.size) + ' px'; }
+   if (ui.tJoySens) { ui.tJoySens.value = Math.round(touchCfg.sens); ui.vJoySens.textContent = Math.round(touchCfg.sens) + ' %'; }
+ }
++// Difficulté du jeu : vie des monstres, dégâts et vitesse
++const DIFFICULTIES = {
++  facile: { label: 'Facile', hp: 0.65, dmg: 0.6, speed: 0.88 },
++  normal: { label: 'Normale', hp: 1, dmg: 1, speed: 1 },
++  difficile: { label: 'Difficile', hp: 1.5, dmg: 1.4, speed: 1.12 }
++};
++let difficulty = 'normal';
++let diff = DIFFICULTIES.normal;
++function loadDifficulty() {
++  try { const v = localStorage.getItem(DIFF_KEY); if (DIFFICULTIES[v]) difficulty = v; } catch (e) {}
++  diff = DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
++}
++function saveDifficulty() { try { localStorage.setItem(DIFF_KEY, difficulty); } catch (e) {} }
++
++// Sons et musique
++let audioCfg = { sound: true, music: true };
++function loadAudioCfg() {
++  try {
++    const s = JSON.parse(localStorage.getItem(AUDIO_KEY) || 'null');
++    if (s) { if (typeof s.sound === 'boolean') audioCfg.sound = s.sound; if (typeof s.music === 'boolean') audioCfg.music = s.music; }
++  } catch (e) {}
++  audio.setSound(audioCfg.sound); audio.setMusic(audioCfg.music);
++}
++function saveAudioCfg() { try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioCfg)); } catch (e) {} }
++function applyAudioUI() {
++  if (ui.chkSound) ui.chkSound.checked = audioCfg.sound;
++  if (ui.chkMusic) ui.chkMusic.checked = audioCfg.music;
++  audio.setSound(audioCfg.sound); audio.setMusic(audioCfg.music);
++}
+ function postActive() { return !!(FX.grading || FX.motionblur); }
+ 
+ // ================================================================== 2. ÉTAT GLOBAL
+@@ -148,10 +182,15 @@
+ let ui = {};
+ 
+ // Joueur (mode jeu)
+-const player = { hp: 100, maxHp: 100, keys: 0, gold: 0, invuln: 0, attackCd: 0, attackT: 0, dead: false, won: false };
++const player = { hp: 100, maxHp: 100, keys: 0, gold: 0, invuln: 0, attackCd: 0, attackT: 0, dead: false, won: false, armor: 0, sword: 1 };
+ let runActive = false;
+ let mapDirty = true;
+ let hintTimer = 0;
++let currentMapKey = 'depart';
++let mapsStore = null;
++let runSaveT = 0;
++let miniCtx = null, minimapT = 0;
++let perfCheck = { start: 0, frames: 0, done: false };
+ 
+ const charState = { pos: new THREE.Vector3(0, 0, 0), yaw: 0, speed: 0, prevSpeed: 0, accel: 0, phase: 0, vel: new THREE.Vector3() };
+ const cameraState = { yaw: 0, pitch: 0.8, dist: 11.5, pos: new THREE.Vector3(0, 9, 14), target: new THREE.Vector3(), focus: new THREE.Vector3() };
