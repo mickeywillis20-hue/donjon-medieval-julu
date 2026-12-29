@@ -1,0 +1,10 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -569,6 +569,7 @@
+ // Tapis, bannières, lustres, paille, chaînes, rochers et cristaux : aucun obstacle, aucune collision.
+ function decorateRooms(group, grid, M) {
+   const D = getDeco().mat;
++  const anim = { flames: [], banners: [], crystals: [], dust: [] };
+   const { roomAt, typeAt, roomEntries } = grid;
+   for (let rid = 1; rid < roomEntries.length; rid++) {
+     let minC = GRID, maxC = -1, minR = GRID, maxR = -1;
