@@ -1,0 +1,28 @@
+--- a/index.html
++++ b/index.html
+@@ -141,6 +156,15 @@
+         </select>
+       </div>
+       <p class="help-note">Qualité actuelle : <b id="q-current">—</b>. <b>Auto</b> choisit Moyen sur téléphone. Si ça rame, passe en <b>Bas</b> : le jeu reste fluide.</p>
++      <div class="q-select-row">
++        <label for="sel-diff">Difficulté</label>
++        <select id="sel-diff" aria-label="Difficulté du jeu">
++          <option value="facile">Facile</option>
++          <option value="normal">Normale</option>
++          <option value="difficile">Difficile</option>
++        </select>
++      </div>
++      <p class="help-note"><b>Facile</b> : monstres plus faibles et moins de dégâts. <b>Difficile</b> : monstres plus résistants et plus dangereux. Le changement s'applique à la prochaine partie.</p>
+       <div id="fx-list"></div>
+       <button id="fx-reset" class="wide-btn" type="button">↺ Reprendre les réglages de la qualité choisie</button>
+ 
+@@ -156,6 +180,9 @@
+         <input id="t-joy-sens" type="range" min="60" max="180" step="5" value="100" aria-label="Sensibilité du joystick">
+         <span id="v-joy-sens" class="sl-val">100 %</span>
+       </label>
++      <h2>🔊 Sons et musique</h2>
++      <label class="fx-row"><input type="checkbox" id="chk-sound"><span><b>Sons</b><em>épée, pas, pièges, monstres, trésors</em></span></label>
++      <label class="fx-row"><input type="checkbox" id="chk-music"><span><b>Musique</b><em>petite musique douce en fond</em></span></label>
+       <p class="help-foot">Les 12 effets sont tous actifs en qualité Haut.</p>
+     </div>
+   </div>

@@ -1,0 +1,26 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -298,6 +298,23 @@
+       g.userData.slab = slab;
+       break;
+     }
++    case 'bouclier': {
++      // bouclier rond en fer cerclé d'or, qui tourne doucement
++      add(g, geo('itShieldDisc', () => { const c = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 18); return c; }), M.iron, 0, 1.05, 0, Math.PI / 2, 0, 0);
++      add(g, geo('itShieldRim', () => new THREE.TorusGeometry(0.55, 0.07, 6, 20)), M.gold, 0, 1.05, 0);
++      add(g, geo('itShieldBoss', () => new THREE.SphereGeometry(0.18, 10, 7)), M.gold, 0, 1.05, 0.09, 0, 0, 0, 1, 1, 0.6);
++      g.userData.anim = 'bob';
++      break;
++    }
++    case 'potion': {
++      // fiole de potion rouge qui luit doucement
++      add(g, geo('itPotionBody', () => new THREE.SphereGeometry(0.3, 12, 9)), M.crystal, 0, 0.95, 0);
++      add(g, geo('itPotionLiquid', () => new THREE.SphereGeometry(0.2, 10, 7)), M.eyeRed, 0, 0.92, 0).castShadow = false;
++      add(g, geo('itPotionNeck', () => { const c = new THREE.CylinderGeometry(0.09, 0.12, 0.3, 8); return c; }), M.crystal, 0, 1.32, 0);
++      add(g, geo('itPotionCork', () => { const c = new THREE.CylinderGeometry(0.1, 0.09, 0.12, 8); return c; }), M.woodDark, 0, 1.52, 0);
++      g.userData.anim = 'bob';
++      break;
++    }
+     default: {
+       // élément inconnu : simple cube de pierre pour ne jamais casser l'éditeur
+       add(g, geo('itFallback', () => new THREE.BoxGeometry(1, 1, 1)), M.stone, 0, 0.5, 0);

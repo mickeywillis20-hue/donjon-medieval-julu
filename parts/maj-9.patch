@@ -1,0 +1,47 @@
+--- a/index.html
++++ b/index.html
+@@ -38,6 +38,7 @@
+   </div>
+ 
+   <div id="hint"></div>
++  <canvas id="minimap" width="144" height="144" aria-label="Carte du donjon"></canvas>
+ 
+   <!-- Commandes tactiles du mode jeu -->
+   <div id="joy" aria-label="Joystick de déplacement"><div id="joy-knob"></div></div>
+@@ -79,6 +80,14 @@
+     <div id="ed-bar">
+       <span id="ed-status">Sauvegarde automatique sur ce téléphone</span>
+       <div class="ed-bar-btns">
++        <label id="map-pick">🗺️ <select id="sel-map" aria-label="Choisir un donjon">
++          <option value="depart">Départ</option>
++          <option value="chateau">Château</option>
++          <option value="caverne">Caverne</option>
++          <option value="defi">Défi</option>
++        </select></label>
++        <button id="btn-share" type="button">📤 Partager</button>
++        <button id="btn-import" type="button">📥 Importer</button>
+         <button id="btn-save" type="button">💾 Sauvegarder</button>
+         <button id="btn-reset" type="button">↺ Réinitialiser</button>
+       </div>
+@@ -100,6 +109,10 @@
+         <li><b>Caméra</b> : glisse un doigt sur la moitié droite, à côté du bouton ⚔️, même pendant que tu marches. Deux doigts à droite : zoomer.</li>
+         <li><b>Bouton ⚔️</b> en bas à droite : garde le doigt posé pour enchaîner les coups. Le chevalier vise le monstre le plus proche. Le bouton s'allume quand un coup touche.</li>
+         <li><b>Murs transparents</b> : quand un mur cache le chevalier, il devient transparent.</li>
++        <li>🛡️ Bouclier : réduit les dégâts des monstres. 🧪 Potion : rend 35 points de vie. 🗡️ Une lame dorée se cache dans un coffre : dégâts doublés.</li>
++        <li>💀 Le squelette se relève une fois. 🏹 L'archer squelette tire de loin. 👺 Le gardien gobelin lâche une clé en tombant.</li>
++        <li>Sur ordinateur : clavier ZQSD / WASD ou flèches, Espace pour attaquer, souris pour la caméra. Une manette marche aussi (stick gauche, bouton A ou gâchette droite).</li>
++        <li>La petite carte en haut à droite montre les salles, le chevalier (point jaune), la sortie (point bleu) et les monstres (points rouges). En pause, touche l'écran pour continuer ta partie.</li>
+         <li>🔑 Clés : elles ouvrent les coffres 🧰. 💰 Or : ramasse-le. 🌿 Herbes : +12 vie.</li>
+         <li>⚔️ Piques et 🪨 dalles qui tombent : fais attention à tes pieds !</li>
+         <li>👑 Bats le gardien du trône, puis rejoins le portail de sortie 🌀.</li>
+@@ -112,7 +125,9 @@
+         <li><b>Salles</b> : touche une salle (grande salle, couloir, escalier, pont, salle au trésor, salle du trône, cachot, lagune, entrée), puis touche la carte pour la poser. Les murs et les portes se construisent tout seuls autour.</li>
+         <li><b>Glisse une salle ou un élément</b> au doigt pour le déplacer. Les curseurs règlent <b>Rotation</b>, <b>Hauteur</b> et <b>Échelle</b>.</li>
+         <li>🗑️ supprime l'élément choisi. Glisse le fond pour tourner la caméra, pince à deux doigts pour zoomer.</li>
+-        <li>Tout est <b>sauvegardé tout seul</b> sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde, <b>↺ Réinitialiser</b> remet le donjon de départ.</li>
++        <li>Tout est <b>sauvegardé tout seul</b> sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde, <b>↺ Réinitialiser</b> remet le donjon choisi comme au départ.</li>
++        <li><b>🗺️ Quatre donjons</b> : Départ, Château, Caverne et Défi. Change de donjon dans la liste en bas de l'éditeur : chaque donjon garde sa carte.</li>
++        <li><b>📤 Partager</b> copie un code texte de ta carte. <b>📥 Importer</b> remet une carte à partir d'un code reçu. Aucun compte, aucun serveur.</li>
+         <li>En mode jeu, tout ce que tu as construit compte vraiment : murs, pièges, monstres, coffres et sortie.</li>
+       </ul>
+ 

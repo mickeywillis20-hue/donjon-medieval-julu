@@ -1,0 +1,12 @@
+--- a/js/creatures.js
++++ b/js/creatures.js
+@@ -192,7 +192,9 @@
+ export function createCreature(type, M) {
+   let g;
+   if (type === 'squelette') g = buildSkeleton(M);
++  else if (type === 'archer') g = buildSkeleton(M);
+   else if (type === 'gobelin') g = buildGoblin(M);
++  else if (type === 'gardien') g = buildGoblin(M);
+   else if (type === 'chauve_souris') g = buildBat(M);
+   else if (type === 'dragon') g = buildDragon(M);
+   else if (type === 'boss') g = buildBoss(M);

@@ -1,0 +1,31 @@
+--- a/js/catalog.js
++++ b/js/catalog.js
+@@ -33,6 +33,8 @@
+   coffre:     { label: 'Coffre',     emoji: '🧰', radius: 0.8, cat: 'tresor', solid: 0.5 },
+   cle:        { label: 'Clé',        emoji: '🔑', radius: 0.5, cat: 'tresor' },
+   or:         { label: 'Or',         emoji: '💰', radius: 0.6, cat: 'tresor' },
++  bouclier:   { label: 'Bouclier',   emoji: '🛡️', radius: 0.7, cat: 'tresor' },
++  potion:     { label: 'Potion de soin', emoji: '🧪', radius: 0.6, cat: 'tresor' },
+   sortie:     { label: 'Sortie',     emoji: '🌀', radius: 1.4, cat: 'tresor' },
+   // --- Pièges ---
+   piques:     { label: 'Piques',     emoji: '⚔️', radius: 1.0, cat: 'piege' },
+@@ -40,6 +42,8 @@
+   // --- Créatures ---
+   dragon:         { label: 'Dragon',        emoji: '🐉', radius: 2.0, cat: 'monstre', solid: 0.95 },
+   squelette:      { label: 'Squelette',     emoji: '💀', radius: 0.8, cat: 'monstre', solid: 0.45 },
++  archer:         { label: 'Archer squelette', emoji: '🏹', radius: 0.8, cat: 'monstre', solid: 0.45 },
++  gardien:        { label: 'Gardien gobelin', emoji: '👺', radius: 0.85, cat: 'monstre', solid: 0.5 },
+   gobelin:        { label: 'Gobelin',       emoji: '👺', radius: 0.8, cat: 'monstre', solid: 0.45 },
+   chauve_souris:  { label: 'Chauve-souris', emoji: '🦇', radius: 0.7, cat: 'monstre', solid: 0.35 },
+   boss:           { label: 'Gardien du trône', emoji: '👹', radius: 2.3, cat: 'monstre', solid: 1.25 }
+@@ -59,7 +63,9 @@
+ 
+ // Points de vie, dégâts et vitesse des créatures (utilisés par le mode jeu)
+ export const CREATURE_STATS = {
+-  squelette:     { hp: 4,  dmg: 8,  speed: 2.0, aggro: 9,  range: 1.7, cd: 1.25 },
++  squelette:     { hp: 4,  dmg: 8,  speed: 2.0, aggro: 9,  range: 1.7, cd: 1.25, revives: true },
++  archer:        { hp: 3,  dmg: 5,  speed: 2.0, aggro: 13, range: 5.0, cd: 1.7, ranged: true, keep: 4.2 },
++  gardien:       { hp: 6,  dmg: 10, speed: 2.2, aggro: 10, range: 1.8, cd: 1.3, dropsKey: true },
+   gobelin:       { hp: 3,  dmg: 6,  speed: 3.1, aggro: 10, range: 1.6, cd: 1.0 },
+   chauve_souris: { hp: 2,  dmg: 4,  speed: 3.3, aggro: 12, range: 1.5, cd: 0.9 },
+   dragon:        { hp: 8,  dmg: 14, speed: 2.7, aggro: 12, range: 2.9, cd: 1.6 },
