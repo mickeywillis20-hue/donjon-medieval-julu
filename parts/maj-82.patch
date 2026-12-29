@@ -1,0 +1,38 @@
+--- a/js/creatures.js
++++ b/js/creatures.js
+@@ -245,16 +254,29 @@
+   add(head, geo('crCrownRing', () => new THREE.CylinderGeometry(0.4, 0.42, 0.18, 12)), M.gold, 0, 0.44, 0);
+   for (let i = 0; i < 7; i++) {
+     const a = (i / 7) * Math.PI * 2;
+-    add(head, cone(0.09, 0.38), M.gold, Math.sin(a) * 0.36, 0.52, Math.cos(a) * 0.36);
+-  }
+-  // cape
++    add(head, cone(0.09, i === 0 ? 0.56 : 0.38), M.gold, Math.sin(a) * 0.36, 0.52, Math.cos(a) * 0.36);
++  }
++  add(head, ball(), M.eyeRed, 0, 0.57, 0.46, 0, 0, 0, 0.08, 0.08, 0.06); // joyau de la couronne
++  // cornes du heaume et mâchoire casquée
++  add(head, cone(0.11, 0.68), M.bossTrim, -0.38, 0.26, 0, 0, 0, 1.05);
++  add(head, cone(0.11, 0.68), M.bossTrim, 0.38, 0.26, 0, 0, 0, -1.05);
++  add(head, box(0.5, 0.16, 0.3), M.iron, 0, -0.26, 0.18, 0.15, 0, 0);
++  // cape doublée d'or
+   const cape = add(g, new THREE.PlaneGeometry(1.9, 2.7, 1, 4), M.cloth, 0, 2.7, -0.95, 0.14, 0, 0);
++  cape.material = M.cloth.clone(); cape.material.side = THREE.DoubleSide; cape.material.color.setHex(0x5e1018);
++  add(g, box(2.0, 0.14, 0.08), M.bossTrim, 0, 4.02, -0.69, 0.14, 0, 0);
++  add(g, box(0.12, 2.6, 0.08), M.bossTrim, -0.96, 2.68, -0.96, 0.14, 0, 0.03);
++  add(g, box(0.12, 2.6, 0.08), M.bossTrim, 0.96, 2.68, -0.96, 0.14, 0, -0.03);
+   cape.castShadow = false;
+   // marteau de guerre dans la main droite
+   const hammer = new THREE.Group(); hammer.position.set(0, -1.55, 0.12); arms[1].add(hammer);
+-  add(hammer, tube(0.1, 0.12, 2.1), M.woodDark, 0, 0, 0, Math.PI, 0, 0);
+-  add(hammer, box(1.05, 0.72, 0.62), M.iron, 0, -2.15, 0);
+-  add(hammer, box(1.12, 0.2, 0.7), M.bossTrim, 0, -2.15, 0);
++  add(hammer, tube(0.1, 0.12, 2.25), M.woodDark, 0, 0, 0, Math.PI, 0, 0);
++  add(hammer, new THREE.CylinderGeometry(0.13, 0.13, 0.2, 8), M.bossTrim, 0, -0.42, 0, 0, 0, Math.PI / 2, 1, 1, 1);
++  add(hammer, box(1.18, 0.8, 0.68), M.iron, 0, -2.3, 0);
++  add(hammer, box(1.24, 0.22, 0.76), M.bossTrim, 0, -2.3, 0);
++  add(hammer, box(0.5, 0.28, 0.1), M.eyeRed, 0, -2.3, 0.36); // rune rouge
++  add(hammer, cone(0.16, 0.42), M.bossTrim, 0, -2.7, 0, Math.PI, 0, 0);
++  add(hammer, box(1.1, 0.14, 0.6), M.steel, 0, -1.94, 0);
+   g.userData.anim = { legL: legs[0], legR: legs[1], armL: arms[0], armR: arms[1], head, kind: 'walk', phase: 0 };
+   return g;
+ }

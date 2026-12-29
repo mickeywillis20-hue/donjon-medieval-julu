@@ -1,0 +1,12 @@
+--- a/js/character.js
++++ b/js/character.js
+@@ -97,7 +97,8 @@
+   g.userData.rig = rig;
+   g.userData.legL = legL; g.userData.legR = legR;
+   g.userData.armL = armL; g.userData.armR = armR;
+-  g.userData.sword = sword;
++  g.userData.sword = sword; g.userData.shield = shield; g.userData.cape = cape;
+   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
++  cape.castShadow = false;
+   return g;
+ }

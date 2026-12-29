@@ -1,0 +1,49 @@
+--- a/js/creatures.js
++++ b/js/creatures.js
+@@ -284,10 +284,10 @@
+ // Point d'entrée : construit la créature demandée
+ export function createCreature(type, M) {
+   let g;
+-  if (type === 'squelette') g = buildSkeleton(M);
+-  else if (type === 'archer') g = buildSkeleton(M);
+-  else if (type === 'gobelin') g = buildGoblin(M);
+-  else if (type === 'gardien') g = buildGoblin(M);
++  if (type === 'squelette') g = buildSkeleton(M, false);
++  else if (type === 'archer') g = buildSkeleton(M, true);
++  else if (type === 'gobelin') g = buildGoblin(M, false);
++  else if (type === 'gardien') g = buildGoblin(M, true);
+   else if (type === 'chauve_souris') g = buildBat(M);
+   else if (type === 'dragon') g = buildDragon(M);
+   else if (type === 'boss') g = buildBoss(M);
+@@ -342,13 +342,24 @@
+ 
+   // Créatures au sol : marche, attaque, repos
+   if (rt.state === 'attack') {
+-    const k = Math.min(1, (rt.attackT || 0) / 0.45);
+-    const swing = Math.sin(k * Math.PI); // 0 → 1 → 0
+-    if (a.armR) a.armR.rotation.x = -2.3 * swing;
+-    if (a.armL) a.armL.rotation.x = 0.4 * swing;
+-    if (a.legL) a.legL.rotation.x = 0;
+-    if (a.legR) a.legR.rotation.x = 0;
+-    if (a.head) a.head.rotation.x = 0.25 * swing;
++    const slam = entry.type === 'boss' && rt.attackKind === 'slam';
++    const windup = slam ? 0.72 : 0.45;
++    const k = Math.min(1, (rt.attackT || 0) / windup);
++    if (slam) {
++      // bras levé pendant la préparation, puis écrasement au sol
++      const up = Math.min(1, k / 0.78), down = Math.max(0, (k - 0.78) / 0.22);
++      if (a.armR) a.armR.rotation.x = -2.5 * up + 1.3 * down;
++      if (a.armL) a.armL.rotation.x = -1.4 * up + 0.5 * down;
++      if (a.legL) a.legL.rotation.x = -0.25 * up; if (a.legR) a.legR.rotation.x = 0.25 * up;
++      if (a.head) a.head.rotation.x = -0.2 * up + 0.35 * down;
++    } else {
++      const swing = Math.sin(k * Math.PI); // 0 → 1 → 0
++      if (a.armR) a.armR.rotation.x = -2.3 * swing;
++      if (a.armL) a.armL.rotation.x = 0.4 * swing;
++      if (a.legL) a.legL.rotation.x = 0;
++      if (a.legR) a.legR.rotation.x = 0;
++      if (a.head) a.head.rotation.x = 0.25 * swing;
++    }
+   } else if (rt.state === 'chase') {
+     const sw = Math.sin(ph);
+     if (a.legL) a.legL.rotation.x = sw * 0.7;

@@ -1,0 +1,68 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -39,6 +39,8 @@
+ const TUTO_KEY = 'julu-donjon-medieval-tuto-v1';
+ const META_KEY = 'julu-donjon-medieval-meta-v1';
+ const SLOT_KEY = 'julu-donjon-medieval-slot-v1';
++const STATS_KEY = 'julu-donjon-medieval-stats-v1';
++const UNDO_MAX = 40;
+ 
+ // ================================================================== 1. QUALITÉ ET EFFETS
+ // Chaque qualité donne un préréglage des 12 effets ; l'utilisateur peut ensuite régler chaque effet.
+@@ -104,8 +106,8 @@
+   try { localStorage.setItem(QUALITY_KEY, qualityMode); localStorage.setItem(FX_KEY, JSON.stringify(FX)); } catch (e) {}
+ }
+ 
+-// Confort tactile (joystick, taille du bouton d'attaque, mode sans clignotement), gardé sur le téléphone
+-let touchCfg = { size: 142, sens: 100, btnSize: 1, calm: false };
++// Confort tactile et accessibilité (joystick, bouton, sans clignotement, taille du texte, contraste), gardé sur le téléphone
++let touchCfg = { size: 142, sens: 100, btnSize: 1, calm: false, textScale: 100, contrast: false };
+ function loadTouch() {
+   try {
+     const s = JSON.parse(localStorage.getItem(TOUCH_KEY) || 'null');
+@@ -114,22 +116,36 @@
+       if (typeof s.sens === 'number') touchCfg.sens = clamp(s.sens, 60, 180);
+       if (typeof s.btnSize === 'number') touchCfg.btnSize = clamp(s.btnSize, 0.8, 1.4);
+       if (typeof s.calm === 'boolean') touchCfg.calm = s.calm;
++      if (typeof s.textScale === 'number') touchCfg.textScale = clamp(Math.round(s.textScale), 85, 130);
++      if (typeof s.contrast === 'boolean') touchCfg.contrast = s.contrast;
+     }
+   } catch (e) {}
+ }
+ function saveTouch() {
+   try { localStorage.setItem(TOUCH_KEY, JSON.stringify(touchCfg)); } catch (e) {}
++}
++function applyContrast() {
++  const on = !!touchCfg.contrast;
++  if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('contrast', on);
++  for (const fm of wallFadeMats) {
++    if (on) { fm.color.setHex(0xfff4dc); fm.emissive.setHex(0x6b5230); fm.emissiveIntensity = 0.9; fm.roughness = 0.82; fm.needsUpdate = true; }
++    else { fm.color.setHex(0xffffff); fm.emissive.setHex(0x000000); fm.emissiveIntensity = 1; fm.roughness = 1.0; fm.needsUpdate = true; }
++  }
+ }
+ function applyTouchUI() {
+   if (typeof document !== 'undefined') {
+     document.documentElement.style.setProperty('--joy-size', Math.round(touchCfg.size) + 'px');
+     document.documentElement.style.setProperty('--btn-size', String(touchCfg.btnSize));
++    document.documentElement.style.fontSize = clamp(Math.round(touchCfg.textScale), 85, 130) + '%';
+     if (document.body) document.body.classList.toggle('calm', !!touchCfg.calm);
+   }
++  applyContrast();
+   if (ui.tJoySize) { ui.tJoySize.value = Math.round(touchCfg.size); ui.vJoySize.textContent = Math.round(touchCfg.size) + ' px'; }
+   if (ui.tJoySens) { ui.tJoySens.value = Math.round(touchCfg.sens); ui.vJoySens.textContent = Math.round(touchCfg.sens) + ' %'; }
+   if (ui.tBtnSize) { ui.tBtnSize.value = Math.round(touchCfg.btnSize * 100); ui.vBtnSize.textContent = Math.round(touchCfg.btnSize * 100) + ' %'; }
+   if (ui.chkCalm) ui.chkCalm.checked = !!touchCfg.calm;
++  if (ui.tTextSize) { ui.tTextSize.value = Math.round(touchCfg.textScale); ui.vTextSize.textContent = Math.round(touchCfg.textScale) + ' %'; }
++  if (ui.chkContrast) ui.chkContrast.checked = !!touchCfg.contrast;
+ }
+ // Difficulté du jeu : vie des monstres, dégâts et vitesse
+ const DIFFICULTIES = {
+@@ -146,7 +162,7 @@
+ function saveDifficulty() { try { localStorage.setItem(DIFF_KEY, difficulty); } catch (e) {} }
+ 
+ // Sons et musique
+-let audioCfg = { sound: true, music: true, volume: 0.6 };
++let audioCfg = { sound: true, music: true, volume: 0.6, muted: false };
+ function loadAudioCfg() {
+   try {
+     const s = JSON.parse(localStorage.getItem(AUDIO_KEY) || 'null');

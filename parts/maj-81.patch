@@ -1,0 +1,64 @@
+--- a/js/creatures.js
++++ b/js/creatures.js
+@@ -131,8 +131,14 @@
+   add(body, ball(), M.bat, 0, 0.14, 0.24, 0, 0, 0, 0.17, 0.16, 0.17);
+   add(body, cone(0.06, 0.24), M.bat, -0.1, 0.25, 0.22, 0, 0, 0.35);
+   add(body, cone(0.06, 0.24), M.bat, 0.1, 0.25, 0.22, 0, 0, -0.35);
+-  add(body, ball(), M.eyeRed, -0.07, 0.18, 0.36, 0, 0, 0, 0.038, 0.038, 0.03);
+-  add(body, ball(), M.eyeRed, 0.07, 0.18, 0.36, 0, 0, 0, 0.038, 0.038, 0.03);
++  add(body, ball(), M.eyeRed, -0.07, 0.18, 0.36, 0, 0, 0, 0.05, 0.05, 0.04);
++  add(body, ball(), M.eyeRed, 0.07, 0.18, 0.36, 0, 0, 0, 0.05, 0.05, 0.04);
++  // crocs, oreilles claires et ventre plus doux
++  add(body, cone(0.022, 0.1), M.bone, -0.045, 0.09, 0.37, Math.PI, 0, 0);
++  add(body, cone(0.022, 0.1), M.bone, 0.045, 0.09, 0.37, Math.PI, 0, 0);
++  add(body, cone(0.032, 0.14), M.bone, -0.1, 0.2, 0.2, 0, 0, 0.35);
++  add(body, cone(0.032, 0.14), M.bone, 0.1, 0.2, 0.2, 0, 0, -0.35);
++  add(body, ball(), M.eye, 0, 0.02, 0.24, 0, 0, 0, 0.14, 0.11, 0.1);
+   const wingShape = new THREE.Shape();
+   wingShape.moveTo(0, 0); wingShape.lineTo(0.7, 0.42); wingShape.lineTo(1.35, 0.28); wingShape.lineTo(1.0, 0.02);
+   wingShape.lineTo(1.3, -0.28); wingShape.lineTo(0.62, -0.22); wingShape.lineTo(0.3, -0.42); wingShape.closePath();
+@@ -160,6 +166,13 @@
+   add(head, cone(0.1, 0.7), M.gold, 0.24, 0.32, 0, 0.4, 0, -0.25);
+   add(head, ball(), M.eye, -0.33, 0.08, 0.62, 0, 0, 0, 0.075, 0.075, 0.06);
+   add(head, ball(), M.eye, 0.33, 0.08, 0.62, 0, 0, 0, 0.075, 0.075, 0.06);
++  // arcade sourcilière, narine et crocs
++  add(head, box(0.66, 0.1, 0.16), hide, 0, 0.2, 0.66, -0.25, 0, 0);
++  add(head, ball(), M.eyeRed, 0, 0.02, 1.24, 0, 0, 0, 0.05, 0.04, 0.04);
++  for (const s of [-1, 1]) {
++    add(head, cone(0.055, 0.28), M.bone, s * 0.27, -0.2, 0.86, Math.PI, 0, 0);
++    add(head, cone(0.045, 0.2), M.bone, s * 0.17, -0.16, 1.05, Math.PI, 0, 0);
++  }
+   // cornes arrière
+   add(head, cone(0.08, 0.6), M.bone, -0.22, 0.25, -0.1, -0.9, 0, 0.2);
+   add(head, cone(0.08, 0.6), M.bone, 0.22, 0.25, -0.1, -0.9, 0, -0.2);
+@@ -167,6 +180,16 @@
+   add(g, ball(), hide, 0, 1.75, -2.2, 0.3, 0, 0, 0.55, 0.55, 1.1);
+   add(g, ball(), hide, 0, 1.3, -3.3, 0.45, 0, 0, 0.36, 0.36, 0.9);
+   add(g, cone(0.26, 1.3), hide, 0, 0.95, -4.1, 1.15, 0, 0);
++  // épines dorsales, plaques de ventre et griffes
++  for (let i = 0; i < 7; i++) {
++    const t = i / 6, z = 1.7 - t * 3.4, y = 2.88 - t * 0.95;
++    add(g, cone(0.15 - t * 0.05, 0.55 - t * 0.15), M.gold, 0, y, z, -0.25, 0, 0);
++  }
++  for (let i = 0; i < 6; i++) add(g, box(0.72, 0.12, 0.42), M.dragonGreen, 0, 1.22 + i * 0.05, 1.35 - i * 0.62, 0.12, 0, 0, 1 - i * 0.08, 1, 1);
++  for (const s of [-1, 1]) {
++    add(g, cone(0.08, 0.35), M.bone, s * 0.78, 0.1, 1.55, 1.35, 0, 0);
++    add(g, cone(0.08, 0.35), M.bone, s * 0.92, 0.1, 1.38, 1.35, 0, 0);
++  }
+   // pattes
+   const legGeo = geo('crDragonLeg', () => { const c = new THREE.CylinderGeometry(0.2, 0.26, 1.3, 7); c.translate(0, 0.65, 0); return c; });
+   const legL = new THREE.Group(); legL.position.set(-0.7, 0.05, 1.15); g.add(legL);
+@@ -228,8 +228,17 @@
+-  for (const s of [-1, 1]) {
+-    add(g, ball(), M.bossArmor, s * 0.98, 3.45, 0, 0, 0, 0, 0.52, 0.44, 0.52);
++  add(g, ball(), M.eyeRed, 0, 2.95, 0.8, 0, 0, 0, 0.11, 0.14, 0.07); // œil rouge du plastron
++  add(g, box(1.4, 0.16, 0.14), M.bossTrim, 0, 3.36, 0.66);
++  add(g, box(1.0, 0.16, 0.14), M.bossTrim, 0, 2.2, 0.68);
++  add(g, ball(), M.bone, 0, 1.9, 0.58, 0, 0, 0, 0.2, 0.2, 0.12); // tête de mort à la ceinture
++  for (const s of [-1, 1]) {
++    add(g, ball(), M.bossArmor, s * 0.98, 3.45, 0, 0, 0, 0, 0.56, 0.46, 0.56);
++    add(g, new THREE.TorusGeometry(0.42, 0.09, 6, 14), M.bossTrim, s * 1.0, 3.34, 0, Math.PI / 2, 0, s * -0.35);
++    add(g, cone(0.1, 0.52), M.bossTrim, s * 1.28, 3.62, 0, 0, 0, s * -0.55);
++    add(g, cone(0.08, 0.38), M.bossTrim, s * 1.05, 3.75, 0, 0, 0, s * -0.25);
++    add(g, box(0.5, 0.2, 0.1), M.bossTrim, s * 0.34, 0.72, 0.3); // genouillères dorées
++    add(g, tube(0.3, 0.34, 0.24), M.bossTrim, s * 0.46, 0.05, 0.1);
