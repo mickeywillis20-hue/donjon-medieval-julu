@@ -1,0 +1,85 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1662,9 +1777,28 @@
+   toast('Donjon de départ restauré.');
+ }
+ 
++// ------------------------------------------------------------------ Pause automatique
++function pauseGame() {
++  if (mode !== 'play' || !runActive || paused || player.dead || player.won) return;
++  paused = true; attackHeld = false;
++  if (ui.btnAttack) { ui.btnAttack.classList.remove('pressed'); ui.btnAttack.classList.remove('hit'); }
++  endJoy();
++  if (ui.pause) ui.pause.classList.remove('hidden');
++  accum.reset = true;
++}
++function resumeGame() {
++  if (!paused) return;
++  paused = false;
++  if (ui.pause) ui.pause.classList.add('hidden');
++  clock.getDelta();
++  accum.reset = true;
++}
++
+ // ------------------------------------------------------------------ Mode jeu / éditeur
+ function setMode(m) {
+   mode = m;
++  if (paused) { paused = false; if (ui.pause) ui.pause.classList.add('hidden'); }
++  endJoy();
+   document.body.classList.toggle('mode-editor', m === 'editor');
+   ui.btnMode.textContent = m === 'editor' ? '🎮 Jouer' : '✏️ Éditeur';
+   ui.btnMode.classList.toggle('editing', m === 'editor');
+@@ -1758,6 +1892,53 @@
+   }
+ }
+ 
++// ------------------------------------------------------------------ Joystick tactile (suit le pouce sur la moitié gauche)
++function resetJoyHome() {
++  if (!ui.joy) return;
++  ui.joy.style.left = ''; ui.joy.style.top = ''; ui.joy.style.right = ''; ui.joy.style.bottom = '';
++}
++function setJoyCenter(x, y) {
++  if (!ui.joy) return;
++  const size = ui.joy.offsetWidth || touchCfg.size, margin = 8;
++  const cx = clamp(x, size / 2 + margin, window.innerWidth - size / 2 - margin);
++  const cy = clamp(y, size / 2 + margin, window.innerHeight - size / 2 - margin);
++  ui.joy.style.left = (cx - size / 2) + 'px';
++  ui.joy.style.top = (cy - size / 2) + 'px';
++  ui.joy.style.right = 'auto';
++  ui.joy.style.bottom = 'auto';
++}
++function moveJoyTo(x, y) {
++  if (!ui.joy) return;
++  const r = ui.joy.getBoundingClientRect();
++  let dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
++  const max = r.width * 0.42;
++  let d = Math.hypot(dx, dy);
++  if (d > max) { dx = dx / d * max; dy = dy / d * max; d = max; }
++  // zone morte puis réponse douce, avec la sensibilité réglée dans le menu Qualité
++  const raw = Math.min(1, (d / max) * (touchCfg.sens / 100));
++  const eff = raw <= 0.14 ? 0 : Math.min(1, (raw - 0.14) / (1 - 0.14));
++  ui.joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
++  input.right = eff > 0 ? (dx / d) * eff : 0;
++  input.fwd = eff > 0 ? -(dy / d) * eff : 0;
++  input.joy = true;
++}
++function startJoy(e, follow) {
++  if (!ui.joy) return;
++  joyId = e.pointerId;
++  ui.joy.classList.add('active');
++  ui.joy.classList.toggle('follow', !!follow);
++  if (follow) { resetJoyHome(); setJoyCenter(e.clientX, e.clientY); }
++  moveJoyTo(e.clientX, e.clientY);
++}
++function endJoy(e) {
++  if (e && e.pointerId !== undefined && joyId !== null && e.pointerId !== joyId) return;
++  joyId = null; input.fwd = 0; input.right = 0; input.joy = false;
++  if (!ui.joy) return;
++  ui.joyKnob.style.transform = 'translate(0px,0px)';
++  ui.joy.classList.remove('active', 'follow');
++  resetJoyHome();
++}
++
+ function bindUI() {
+   buildFxList();
+   ui.btnMode.addEventListener('click', () => setMode(mode === 'play' ? 'editor' : 'play'));

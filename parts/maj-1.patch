@@ -1,0 +1,49 @@
+--- a/index.html
++++ b/index.html
+@@ -96,9 +96,10 @@
+ 
+       <h2>🎮 Commandes du jeu</h2>
+       <ul class="help-list">
+-        <li><b>Joystick</b> en bas à gauche : marcher. Pousse les caisses en marchant dedans.</li>
+-        <li><b>Glisse ton doigt</b> sur l'écran : tourner la caméra. <b>Pince à deux doigts</b> : zoomer.</li>
+-        <li><b>Bouton ⚔️</b> en bas à droite : coup d'épée sur les monstres devant toi.</li>
++        <li><b>Joystick</b> : pose le pouce n'importe où sur la moitié gauche de l'écran, le joystick vient sous le doigt. Pousse pour marcher et pousser les caisses.</li>
++        <li><b>Caméra</b> : glisse un doigt sur la moitié droite, à côté du bouton ⚔️, même pendant que tu marches. Deux doigts à droite : zoomer.</li>
++        <li><b>Bouton ⚔️</b> en bas à droite : garde le doigt posé pour enchaîner les coups. Le chevalier vise le monstre le plus proche. Le bouton s'allume quand un coup touche.</li>
++        <li><b>Murs transparents</b> : quand un mur cache le chevalier, il devient transparent.</li>
+         <li>🔑 Clés : elles ouvrent les coffres 🧰. 💰 Or : ramasse-le. 🌿 Herbes : +12 vie.</li>
+         <li>⚔️ Piques et 🪨 dalles qui tombent : fais attention à tes pieds !</li>
+         <li>👑 Bats le gardien du trône, puis rejoins le portail de sortie 🌀.</li>
+@@ -142,10 +143,32 @@
+       <p class="help-note">Qualité actuelle : <b id="q-current">—</b>. <b>Auto</b> choisit Moyen sur téléphone. Si ça rame, passe en <b>Bas</b> : le jeu reste fluide.</p>
+       <div id="fx-list"></div>
+       <button id="fx-reset" class="wide-btn" type="button">↺ Reprendre les réglages de la qualité choisie</button>
++
++      <h2>🎮 Confort tactile</h2>
++      <p class="help-note">Règle le joystick à ta main. Les réglages restent sur ce téléphone.</p>
++      <label class="slider-row touch-row">
++        <span class="sl-label">Taille</span>
++        <input id="t-joy-size" type="range" min="110" max="180" step="2" value="142" aria-label="Taille du joystick">
++        <span id="v-joy-size" class="sl-val">142 px</span>
++      </label>
++      <label class="slider-row touch-row">
++        <span class="sl-label">Sensibilité</span>
++        <input id="t-joy-sens" type="range" min="60" max="180" step="5" value="100" aria-label="Sensibilité du joystick">
++        <span id="v-joy-sens" class="sl-val">100 %</span>
++      </label>
+       <p class="help-foot">Les 12 effets sont tous actifs en qualité Haut.</p>
+     </div>
+   </div>
+ 
++  <!-- Pause automatique quand l'appli passe en arrière-plan -->
++  <div id="pause" class="overlay hidden">
++    <div class="end-card">
++      <div id="pause-title">⏸ Partie en pause</div>
++      <p id="pause-text">Le chevalier t'attend. Touche l'écran pour continuer.</p>
++      <button id="pause-btn" class="wide-btn primary" type="button">▶️ Continuer</button>
++    </div>
++  </div>
++
+   <!-- Fin de partie : mort ou victoire -->
+   <div id="end" class="overlay hidden">
+     <div class="end-card">

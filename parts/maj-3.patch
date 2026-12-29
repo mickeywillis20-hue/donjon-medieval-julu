@@ -1,0 +1,74 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -30,6 +30,7 @@
+ const SAVE_KEY = 'julu-donjon-medieval-v1';
+ const QUALITY_KEY = 'julu-donjon-medieval-quality-v1';
+ const FX_KEY = 'julu-donjon-medieval-fx-v1';
++const TOUCH_KEY = 'julu-donjon-medieval-touch-v1';
+ 
+ // ================================================================== 1. QUALITÉ ET EFFETS
+ // Chaque qualité donne un préréglage des 12 effets ; l'utilisateur peut ensuite régler chaque effet.
+@@ -94,6 +95,26 @@
+ function saveSettings() {
+   try { localStorage.setItem(QUALITY_KEY, qualityMode); localStorage.setItem(FX_KEY, JSON.stringify(FX)); } catch (e) {}
+ }
++
++// Confort tactile (taille et sensibilité du joystick), gardé sur le téléphone
++let touchCfg = { size: 142, sens: 100 };
++function loadTouch() {
++  try {
++    const s = JSON.parse(localStorage.getItem(TOUCH_KEY) || 'null');
++    if (s) {
++      if (typeof s.size === 'number') touchCfg.size = clamp(s.size, 110, 180);
++      if (typeof s.sens === 'number') touchCfg.sens = clamp(s.sens, 60, 180);
++    }
++  } catch (e) {}
++}
++function saveTouch() {
++  try { localStorage.setItem(TOUCH_KEY, JSON.stringify(touchCfg)); } catch (e) {}
++}
++function applyTouchUI() {
++  if (typeof document !== 'undefined') document.documentElement.style.setProperty('--joy-size', Math.round(touchCfg.size) + 'px');
++  if (ui.tJoySize) { ui.tJoySize.value = Math.round(touchCfg.size); ui.vJoySize.textContent = Math.round(touchCfg.size) + ' px'; }
++  if (ui.tJoySens) { ui.tJoySens.value = Math.round(touchCfg.sens); ui.vJoySens.textContent = Math.round(touchCfg.sens) + ' %'; }
++}
+ function postActive() { return !!(FX.grading || FX.motionblur); }
+ 
+ // ================================================================== 2. ÉTAT GLOBAL
+@@ -103,6 +124,7 @@
+ let terrainMesh;
+ let waterMesh, waterMat, reflectionCam, reflectionRT, reflTexMatrix = new THREE.Matrix4();
+ let dungeonGroup = null, grid = null, waterRect = null;
++let dungeonWalls = [], wallFadeMats = [], wallFadeScanT = 0, wallBlocked = new Set();
+ let character, charShadow, selectionRing;
+ let particles;
+ let accum = { read: null, write: null, rtScene: null, rtBrightA: null, rtBrightB: null, reset: true };
+@@ -121,6 +143,8 @@
+ const raycaster = new THREE.Raycaster();
+ const input = { fwd: 0, right: 0, joy: false, keys: {} };
+ let attackHeld = false;
++let paused = false;
++let joyId = null;
+ let ui = {};
+ 
+ // Joueur (mode jeu)
+@@ -137,15 +161,18 @@
+ // ================================================================== DÉMARRAGE
+ async function boot() {
+   loadSettings();
++  loadTouch();
+   ui = {};
+   for (const id of ['loading', 'loading-text', 'scene', 'hud', 'btn-mode', 'btn-quality', 'btn-help', 'help', 'help-close',
+     'hint', 'joy', 'joy-knob', 'btn-attack', 'editor-ui', 'palette-tabs', 'palette', 'sel-panel', 'sel-name', 'btn-center',
+     'btn-del', 'btn-desel', 's-rot', 's-height', 's-scale', 'v-rot', 'v-height', 'v-scale', 'ed-status', 'btn-save', 'btn-reset',
+     'toast', 'effects-list', 'quality-panel', 'sel-quality', 'fx-list', 'fx-close', 'fx-reset', 'hp-fill', 'hp-text', 'keys-count',
+-    'gold-count', 'rooms-count', 'end', 'end-title', 'end-text', 'end-btn']) {
++    'gold-count', 'rooms-count', 'end', 'end-title', 'end-text', 'end-btn',
++    'pause', 'pause-btn', 't-joy-size', 'v-joy-size', 't-joy-sens', 'v-joy-sens']) {
+     ui[id.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = document.getElementById(id);
+   }
+   ui.selQuality.value = qualityMode;
++  applyTouchUI();
+   const setLoad = async (t) => { ui.loadingText.textContent = t; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
+   await setLoad('Préparation de la scène…');
+ 

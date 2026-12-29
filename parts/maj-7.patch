@@ -1,0 +1,94 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1812,35 +1993,27 @@
+   // Fin de partie (mort ou victoire)
+   ui.endBtn.addEventListener('click', () => { hideEnd(); resetRun(); toast('Nouvelle partie ! Courage, chevalier !'); });
+ 
+-  // Joystick tactile (bas gauche)
+-  let joyId = null;
+-  const rectOf = () => ui.joy.getBoundingClientRect();
+-  const moveJoy = (e) => {
+-    const r = rectOf();
+-    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+-    const max = r.width * 0.42;
+-    let d = Math.hypot(dx, dy);
+-    if (d > max) { dx = dx / d * max; dy = dy / d * max; d = max; }
+-    // zone morte puis réponse douce : un petit écart du doigt suffit à marcher
+-    const raw = d / max;
+-    const eff = raw <= 0.14 ? 0 : Math.min(1, (raw - 0.14) / (1 - 0.14));
+-    ui.joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+-    input.right = eff > 0 ? (dx / d) * eff : 0;
+-    input.fwd = eff > 0 ? -(dy / d) * eff : 0;
+-    input.joy = true;
+-  };
++  // Confort tactile : taille et sensibilité du joystick
++  if (ui.tJoySize) ui.tJoySize.addEventListener('input', () => {
++    touchCfg.size = clamp(+ui.tJoySize.value, 110, 180);
++    applyTouchUI(); saveTouch();
++  });
++  if (ui.tJoySens) ui.tJoySens.addEventListener('input', () => {
++    touchCfg.sens = clamp(+ui.tJoySens.value, 60, 180);
++    applyTouchUI(); saveTouch();
++  });
++
++  // Pause automatique : touche l'écran pour reprendre
++  if (ui.pause) ui.pause.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); resumeGame(); });
++
++  // Joystick tactile à sa position de repos (le pouce peut aussi le faire apparaître sur la moitié gauche : voir bindPointer)
+   ui.joy.addEventListener('pointerdown', (e) => {
++    if (joyId !== null) return;
+     e.preventDefault(); e.stopPropagation();
+-    joyId = e.pointerId;
+     try { ui.joy.setPointerCapture(e.pointerId); } catch (err) {}
+-    moveJoy(e);
++    startJoy(e, false);
+   });
+-  ui.joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) { e.preventDefault(); moveJoy(e); } });
+-  const endJoy = (e) => {
+-    if (e && e.pointerId !== undefined && e.pointerId !== joyId) return;
+-    joyId = null; input.fwd = 0; input.right = 0; input.joy = false;
+-    ui.joyKnob.style.transform = 'translate(0px,0px)';
+-  };
++  ui.joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId && !ui.joy.classList.contains('follow')) { e.preventDefault(); moveJoyTo(e.clientX, e.clientY); } });
+   ui.joy.addEventListener('pointerup', endJoy);
+   ui.joy.addEventListener('pointercancel', endJoy);
+   ui.joy.addEventListener('lostpointercapture', endJoy);
+@@ -1863,7 +2036,7 @@
+   ui.btnAttack.addEventListener('pointerup', atkUp);
+   ui.btnAttack.addEventListener('pointercancel', atkUp);
+   window.addEventListener('blur', () => atkUp());
+-  document.addEventListener('visibilitychange', () => { if (document.hidden) { atkUp(); endJoy(); } });
++  document.addEventListener('visibilitychange', () => { if (document.hidden) { atkUp(); endJoy(); pauseGame(); } });
+ 
+   // Empêche les glissements de l'interface de tourner la caméra
+   for (const id of ['hud', 'editor-ui', 'help', 'quality-panel', 'end']) {
+@@ -1895,6 +2068,29 @@
+   canvas.addEventListener('pointerdown', (e) => {
+     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+     pointers.set(e.pointerId, posOf(e));
++    if (mode === 'play') {
++      const leftHalf = e.clientX < window.innerWidth * 0.5;
++      // Doigt posé sur la moitié gauche : le joystick vient sous le pouce
++      if (joyId === null && e.pointerType !== 'mouse' && leftHalf && !paused && runActive) {
++        startJoy(e, true);
++        return;
++      }
++      if (pointers.size === 1) {
++        // Glisser sur la moitié droite (à côté du bouton ⚔️) : tourner la caméra
++        drag = { kind: 'orbit', sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, pid: e.pointerId, moved: false };
++        return;
++      }
++      if (pointers.size === 2 && joyId === null) {
++        // Deux doigts à droite, sans joystick : pincer pour zoomer
++        const pts = [...pointers.values()];
++        pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
++        drag = { kind: 'pinch', moved: true };
++        return;
++      }
++      // Pendant que le pouce gauche tient le joystick, un doigt à droite tourne la caméra
++      drag = { kind: 'orbit', sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, pid: e.pointerId, moved: false };
++      return;
++    }
+     if (pointers.size === 1) {
+       if (mode === 'editor') {
+         if (activeRoomType) {

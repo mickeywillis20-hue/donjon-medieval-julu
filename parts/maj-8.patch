@@ -1,0 +1,30 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1928,6 +2124,10 @@
+   canvas.addEventListener('pointermove', (e) => {
+     if (!pointers.has(e.pointerId)) return;
+     pointers.set(e.pointerId, posOf(e));
++    if (joyId === e.pointerId && ui.joy && ui.joy.classList.contains('follow')) {
++      moveJoyTo(e.clientX, e.clientY);
++      return;
++    }
+     if (!drag) return;
+     if (drag.kind === 'pinch' && pointers.size >= 2) {
+       const pts = [...pointers.values()];
+@@ -1995,6 +2195,7 @@
+   const endPointer = (e) => {
+     if (!pointers.has(e.pointerId)) return;
+     pointers.delete(e.pointerId);
++    if (e.pointerId === joyId) endJoy(e);
+     if (drag && (drag.kind === 'item' || drag.kind === 'room') && drag.pid === e.pointerId) {
+       const entry = items.find(it => it.id === drag.id);
+       if (!drag.moved) {
+@@ -2013,7 +2214,7 @@
+     if (pointers.size === 0) drag = null;
+     else if (pointers.size === 1) {
+       const p = [...pointers.entries()][0];
+-      drag = { kind: 'orbit', sx: p[1].x, sy: p[1].y, lx: p[1].x, ly: p[1].y, pid: p[0], moved: true };
++      drag = p[0] === joyId ? null : { kind: 'orbit', sx: p[1].x, sy: p[1].y, lx: p[1].x, ly: p[1].y, pid: p[0], moved: true };
+     }
+   };
+   canvas.addEventListener('pointerup', endPointer);

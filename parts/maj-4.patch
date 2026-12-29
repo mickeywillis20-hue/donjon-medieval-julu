@@ -1,0 +1,92 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -387,13 +414,29 @@
+ // ================================================================== 4. DONJON ET ÉLÉMENTS
+ function rebuildDungeon() {
+   const rooms = items.filter(e => e.kind === 'room');
+-  if (dungeonGroup) { scene.remove(dungeonGroup); dungeonGroup = null; }
++  if (dungeonGroup) {
++    for (const fm of wallFadeMats) fm.dispose();
++    scene.remove(dungeonGroup); dungeonGroup = null;
++  }
++  wallFadeMats = []; dungeonWalls = []; wallBlocked = new Set(); wallFadeScanT = 0;
+   grid = buildGrid(rooms);
+   const res = buildDungeon(rooms, grid, M);
+   dungeonGroup = res.group;
+   scene.add(dungeonGroup);
+   waterRect = res.waterRect;
+   updateWaterMesh();
++  // Chaque mur reçoit sa propre copie du matériau pierre pour pouvoir devenir transparent
++  dungeonGroup.traverse((o) => {
++    if (!o.isMesh || o.name !== 'wall') return;
++    const fm = new THREE.MeshStandardMaterial({
++      map: tex.stone.map, normalMap: tex.stone.normalMap, roughnessMap: tex.stone.roughnessMap, aoMap: tex.stone.aoMap,
++      roughness: 1.0, metalness: 0.0, normalScale: M.stone.normalScale.clone(), transparent: true, opacity: 1, depthWrite: true
++    });
++    fm.userData = { baseNormal: M.stone.normalScale.clone(), baseRough: tex.stone.roughnessMap, baseAo: tex.stone.aoMap };
++    o.userData.fadeMat = fm; o.userData.fade = 1;
++    o.material = fm;
++    wallFadeMats.push(fm); dungeonWalls.push(o);
++  });
+   if (ui.roomsCount) ui.roomsCount.textContent = String(rooms.length);
+   if (selectedId) updateSelectionRing();
+ }
+@@ -976,16 +1019,17 @@
+   if (waterMat) waterMat.uniforms.useReflection.value = (FX.reflection && reflectionRT) ? 1 : 0;
+   if (M && M.glass) M.glass.uniforms.throughOn.value = FX.glass ? 1 : 0.35;
+   if (charShadow) charShadow.visible = !!FX.ao;
+-  if (M && M._all) {
+-    for (const m of M._all) {
+-      const ud = m.userData;
+-      if (ud.baseNormal) m.normalScale.set(FX.normal ? ud.baseNormal.x : 0, FX.normal ? ud.baseNormal.y : 0);
+-      const wantRough = FX.rough ? ud.baseRough : null;
+-      if (m.roughnessMap !== wantRough) { m.roughnessMap = wantRough; m.needsUpdate = true; }
+-      const wantAo = FX.ao ? ud.baseAo : null;
+-      if (m.aoMap !== wantAo) { m.aoMap = wantAo; m.needsUpdate = true; }
+-    }
+-  }
++  const tuneMat = (m) => {
++    if (!m || !m.userData) return;
++    const ud = m.userData;
++    if (ud.baseNormal) m.normalScale.set(FX.normal ? ud.baseNormal.x : 0, FX.normal ? ud.baseNormal.y : 0);
++    const wantRough = FX.rough ? ud.baseRough : null;
++    if (m.roughnessMap !== wantRough) { m.roughnessMap = wantRough; m.needsUpdate = true; }
++    const wantAo = FX.ao ? ud.baseAo : null;
++    if (m.aoMap !== wantAo) { m.aoMap = wantAo; m.needsUpdate = true; }
++  };
++  if (M && M._all) for (const m of M._all) tuneMat(m);
++  for (const m of wallFadeMats) tuneMat(m);
+   if (terrainMesh && terrainMesh.material) {
+     const t = terrainMesh.material;
+     if (!t.roughnessMap) { /* le terrain garde sa rugosité simple si l'effet 3 est coupé */ }
+@@ -1041,6 +1085,7 @@
+   const cp = Math.cos(cameraState.pitch), sp = Math.sin(cameraState.pitch);
+   cameraState.pos.set(start.x + Math.sin(cameraState.yaw) * cp * cameraState.dist, 2 + sp * cameraState.dist, start.z + Math.cos(cameraState.yaw) * cp * cameraState.dist);
+   runActive = true; mapDirty = false; hintTimer = 0;
++  paused = false; if (ui.pause) ui.pause.classList.add('hidden');
+   hideEnd(); updateHud();
+   if (ui.hint) ui.hint.textContent = '';
+ }
+@@ -1084,11 +1129,22 @@
+   }
+ }
+ 
++let atkHitTimer = null;
++function pulseAttackHit() {
++  if (!ui.btnAttack) return;
++  ui.btnAttack.classList.remove('hit');
++  void ui.btnAttack.offsetWidth;
++  ui.btnAttack.classList.add('hit');
++  if (atkHitTimer) clearTimeout(atkHitTimer);
++  atkHitTimer = setTimeout(() => { if (ui.btnAttack) ui.btnAttack.classList.remove('hit'); }, 240);
++}
++
+ function hitMonster(e, dmg) {
+   const rt = e.rt;
+   if (!rt || !rt.alive) return;
+   rt.hp -= dmg;
+   rt.cd = Math.max(rt.cd, 0.3);
++  pulseAttackHit();
+   emitBurst(rt.px, e.y + 1.2 * e.scale, rt.pz, 7, 1.0, 0.75, 0.35);
+   if (rt.hp <= 0) {
+     rt.alive = false; rt.state = 'dead'; rt.deadT = 0; rt.fallDir = Math.random() < 0.5 ? 1 : -1;

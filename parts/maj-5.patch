@@ -1,0 +1,99 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1102,6 +1158,22 @@
+ // Coup d'épée : touche les monstres vivants devant le chevalier
+ function startAttack() {
+   player.attackCd = 0.55; player.attackT = 0.38;
++  // Vise le monstre le plus proche dans l'allonge : le chevalier se tourne un peu vers lui
++  let aim = null, aimDist = Infinity;
++  for (const e of items) {
++    if (e.kind !== 'item' || !e.rt || e.rt.hp === undefined || !e.rt.alive) continue;
++    const ex = e.rt.px - charState.pos.x, ez = e.rt.pz - charState.pos.z;
++    const d = Math.hypot(ex, ez) || 0.001;
++    const reach = 2.0 + (ITEM_TYPES[e.type].solid || 0.5) * e.scale + 0.8 * e.scale;
++    if (d > reach + 0.6 || d >= aimDist) continue;
++    aimDist = d; aim = { ex, ez };
++  }
++  if (aim) {
++    const targetYaw = Math.atan2(aim.ex, aim.ez);
++    let dyaw = targetYaw - charState.yaw;
++    while (dyaw > Math.PI) dyaw -= Math.PI * 2; while (dyaw < -Math.PI) dyaw += Math.PI * 2;
++    charState.yaw += clamp(dyaw, -0.95, 0.95);
++  }
+   const dx = Math.sin(charState.yaw), dz = Math.cos(charState.yaw);
+   for (const e of items) {
+     if (e.kind !== 'item' || !e.rt || e.rt.hp === undefined || !e.rt.alive) continue;
+@@ -1127,7 +1199,7 @@
+   for (const e of items) {
+     if (e.kind !== 'item' || !e.rt || e.rt.hp === undefined) continue;
+     const st = CREATURE_STATS[e.type], rt = e.rt;
+-    const fighting = runActive && mode === 'play' && !player.dead && !player.won;
++    const fighting = runActive && mode === 'play' && !paused && !player.dead && !player.won;
+     if (rt.alive && fighting) {
+       let dx = charState.pos.x - rt.px, dz = charState.pos.z - rt.pz;
+       const dist = Math.hypot(dx, dz) || 0.001;
+@@ -1477,6 +1549,48 @@
+   }
+ }
+ 
++// ------------------------------------------------------------------ Murs transparents
++// Un mur qui passe entre la caméra et le chevalier devient transparent (au lieu de seulement rapprocher la caméra).
++const _wallRay = new THREE.Raycaster();
++const _wallFrom = new THREE.Vector3(), _wallDir = new THREE.Vector3();
++function updateWallFade(dt) {
++  if (!dungeonWalls.length) return;
++  wallFadeScanT -= dt;
++  if (wallFadeScanT <= 0) {
++    wallFadeScanT = 0.08;
++    wallBlocked = new Set();
++    if (mode === 'play' && camera) {
++      _wallFrom.copy(camera.position);
++      const targets = [[charState.pos.x, 1.0, charState.pos.z], [charState.pos.x, 1.9, charState.pos.z]];
++      for (const [tx, ty, tz] of targets) {
++        _wallDir.set(tx - _wallFrom.x, ty - _wallFrom.y, tz - _wallFrom.z);
++        const dist = _wallDir.length();
++        if (dist < 0.6) continue;
++        _wallDir.multiplyScalar(1 / dist);
++        _wallRay.set(_wallFrom, _wallDir);
++        _wallRay.near = 0.1; _wallRay.far = Math.max(0.1, dist - 0.3);
++        const hits = _wallRay.intersectObjects(dungeonWalls, false);
++        for (const h of hits) wallBlocked.add(h.object);
++      }
++    }
++  }
++  const k = Math.min(1, dt * 10);
++  const targetOpacity = 0.25;
++  for (const w of dungeonWalls) {
++    const target = wallBlocked.has(w) ? targetOpacity : 1;
++    let cur = w.userData.fade === undefined ? 1 : w.userData.fade;
++    cur += (target - cur) * k;
++    if (Math.abs(target - cur) < 0.01) cur = target;
++    w.userData.fade = cur;
++    const fm = w.userData.fadeMat;
++    if (fm) {
++      if (fm.opacity !== cur) fm.opacity = cur;
++      const dw = cur > 0.98;
++      if (fm.depthWrite !== dw) fm.depthWrite = dw;
++    }
++  }
++}
++
+ function updateSun() {
+   const focus = mode === 'play' ? charState.pos : cameraState.target;
+   sunLight.position.set(focus.x + SUN_DIR.x * 120, focus.y + SUN_DIR.y * 120 + 4, focus.z + SUN_DIR.z * 120);
+@@ -1490,13 +1604,14 @@
+   requestAnimationFrame(frame);
+   const dt = Math.min(0.1, clock.getDelta());
+   elapsed += dt;
+-  if (mode === 'play') updateGame(dt);
++  if (mode === 'play' && !paused) updateGame(dt);
+   updateCreatures(dt);
+   updatePropsAnim(dt);
+   updateBeams(dt);
+   updateParticles(dt);
+   updateSelectionRing();
+   updateCamera(dt);
++  updateWallFade(dt);
+   updateSun();
+   if (waterMat) waterMat.uniforms.time.value = elapsed;
+   renderReflection();
