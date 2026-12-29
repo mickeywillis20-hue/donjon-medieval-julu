@@ -1,0 +1,10 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2181,7 +2181,6 @@
+       ctx.fillRect(c * cs, r * cs, cs + 0.5, cs + 0.5);
+     }
+   }
+-  // Sortie (point bleu) et monstres vivants (points rouges)
+   for (const e of items) {
+     if (e.kind !== 'item' || !e.rt) continue;
+     if (e.type === 'sortie') {

@@ -1,0 +1,14 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1806,6 +1806,11 @@
+     if (e.kind !== 'item' || !e.group) continue;
+     const ud = e.group.userData, rt = e.rt;
+     if (ud.flicker) {
++      if (touchCfg.calm) ud.flicker.scale.set(1, 1, 1);
++      else {
++        const k = 0.86 + 0.24 * Math.sin(elapsed * 16 + e.x * 2.1) * Math.sin(elapsed * 7.3 + e.z * 1.7);
++        ud.flicker.scale.set(1, k, 1);
++      }
+     }
+     if (ud.anim === 'spin') { e.group.rotation.y += dt * 2.2; e.group.position.y = e.y + 0.1 * Math.sin(elapsed * 2.4 + e.x); }
+     if (ud.anim === 'bob') { e.group.rotation.y += dt * 0.7; e.group.position.y = e.y + 0.05 * Math.sin(elapsed * 2.2 + e.z); }

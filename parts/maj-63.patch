@@ -1,0 +1,69 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2195,20 +2195,36 @@
+   for (const e of items) {
+     if (e.kind !== 'item' || !e.rt) continue;
+     if (e.type === 'sortie') {
+-      const x = (e.x / TILE + GRID / 2) * cs, y = (e.z / TILE + GRID / 2) * cs;
+-      ctx.fillStyle = '#6fe3ff'; ctx.beginPath(); ctx.arc(x, y, 4.4, 0, Math.PI * 2); ctx.fill();
+-      ctx.strokeStyle = '#06182a'; ctx.lineWidth = 1.4; ctx.stroke();
++      const p = wx(e.x, e.z);
++      ctx.fillStyle = 'rgba(111,227,255,.28)'; ctx.strokeStyle = '#6fe3ff'; ctx.lineWidth = 2.2;
++      ctx.beginPath(); ctx.arc(p[0], p[1], 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
++    } else if (e.type === 'coffre' && !e.rt.opened) {
++      const p = wx(e.x, e.z);
++      ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#3a2405'; ctx.lineWidth = 1;
++      ctx.fillRect(p[0] - 2.5, p[1] - 2.5, 5, 5); ctx.strokeRect(p[0] - 2.5, p[1] - 2.5, 5, 5);
+     } else if (e.rt.hp !== undefined && e.rt.alive) {
+       const ex = e.rt.px !== undefined ? e.rt.px : e.x, ez = e.rt.pz !== undefined ? e.rt.pz : e.z;
+-      const x = (ex / TILE + GRID / 2) * cs, y = (ez / TILE + GRID / 2) * cs;
+-      ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
+-    }
++      const p = wx(ex, ez);
++      ctx.fillStyle = e.type === 'boss' ? '#ff3b30' : '#ff5a4a';
++      if (e.type === 'boss') {
++        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4); ctx.fillRect(-3.4, -3.4, 6.8, 6.8); ctx.restore();
++      } else ctx.fillRect(p[0] - 2.3, p[1] - 2.3, 4.6, 4.6);
++    }
++  }
++  // Trait pointillé vers l'objectif : le boss s'il est vivant, sinon la sortie
++  const bossE = items.find(e => e.type === 'boss' && e.rt && e.rt.alive);
++  const exitE = items.find(e => e.type === 'sortie' && e.rt);
++  const objective = bossE ? { x: bossE.rt.px !== undefined ? bossE.rt.px : bossE.x, z: bossE.rt.pz !== undefined ? bossE.rt.pz : bossE.z } : (exitE ? { x: exitE.x, z: exitE.z } : null);
++  const hx = (charState.pos.x / TILE + GRID / 2) * cs, hy = (charState.pos.z / TILE + GRID / 2) * cs;
++  if (objective) {
++    const tp = wx(objective.x, objective.z);
++    ctx.save(); ctx.strokeStyle = 'rgba(255,224,102,.65)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
++    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tp[0], tp[1]); ctx.stroke(); ctx.restore();
+   }
+   // Chevalier : point jaune avec la direction du regard
+-  const hx = (charState.pos.x / TILE + GRID / 2) * cs, hy = (charState.pos.z / TILE + GRID / 2) * cs;
+   ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#241505'; ctx.lineWidth = 1.6;
+   ctx.beginPath(); ctx.arc(hx, hy, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+-  ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.2;
++  ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.4;
+   ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.sin(charState.yaw) * 8, hy + Math.cos(charState.yaw) * 8); ctx.stroke();
+ }
+ 
+@@ -2225,7 +2241,8 @@
+     const ang = d.open * 1.72;
+     if (d.left) d.left.rotation.y = ang;
+     if (d.right) d.right.rotation.y = -ang;
+-    if ((prevOpen < 0.03 && d.open >= 0.03) || (prevOpen > 0.5 && d.open <= 0.5)) audio.sfx('door');
++    if (prevOpen < 0.03 && d.open >= 0.03) { audio.sfx('door'); if (playing) tutoAdvance(1); }
++    else if (prevOpen > 0.5 && d.open <= 0.5) audio.sfx('door');
+   }
+ }
+ 
+@@ -2298,7 +2315,10 @@
+       }
+     }
+   }
+-  if (mode === 'play' && !paused) updateGame(dt);
++  if (mode === 'play' && !paused) {
++    updateGame(dt);
++    if (runActive && !player.dead && !player.won) runStats.time += dt;
++  }
+   updateCreatures(dt);
+   updatePropsAnim(dt);
+   updateBeams(dt);

@@ -1,0 +1,77 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2604,6 +2604,7 @@
+   if (m === 'editor') {
+     runActive = false;
+     clearSavedRun();
++    renderTutorial();
+     renderPalette();
+     const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
+     if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); }
+@@ -2615,7 +2616,9 @@
+   } else {
+     selectItem(null);
+     replenishRun();
+-  }
++    renderTutorial();
++  }
++  updateHud();
+   accum.reset = true;
+ }
+ 
+@@ -2744,6 +2747,30 @@
+   window.addEventListener('keydown', unlockAudio);
+   ui.btnMode.addEventListener('click', () => setMode(mode === 'play' ? 'editor' : 'play'));
+ 
++  if (ui.tutoSkip) ui.tutoSkip.addEventListener('click', skipTutorial);
++  if (ui.slotList) ui.slotList.addEventListener('click', (e) => {
++    const b = e.target && e.target.closest ? e.target.closest('button') : null;
++    if (!b) return;
++    if (b.dataset.slotSave !== undefined) saveSlot(+b.dataset.slotSave);
++    else if (b.dataset.slotLoad !== undefined) loadSlot(+b.dataset.slotLoad);
++  });
++  if (ui.upSword) ui.upSword.addEventListener('click', () => buyUpgrade('sword'));
++  if (ui.upArmor) ui.upArmor.addEventListener('click', () => buyUpgrade('armor'));
++  if (ui.tVolume) ui.tVolume.addEventListener('input', () => {
++    audioCfg.volume = clamp(+ui.tVolume.value / 100, 0, 1);
++    if (ui.vVolume) ui.vVolume.textContent = Math.round(audioCfg.volume * 100) + ' %';
++    audio.setVolume(audioCfg.volume); saveAudioCfg();
++  });
++  if (ui.tBtnSize) ui.tBtnSize.addEventListener('input', () => {
++    touchCfg.btnSize = clamp(+ui.tBtnSize.value / 100, 0.8, 1.4);
++    applyTouchUI(); saveTouch();
++  });
++  if (ui.chkCalm) ui.chkCalm.addEventListener('change', () => {
++    touchCfg.calm = !!ui.chkCalm.checked;
++    applyTouchUI(); saveTouch();
++    toast(touchCfg.calm ? 'Mode sans clignotement activé.' : 'Mode sans clignotement coupé.');
++  });
++
+   // Qualité et menu des 12 effets
+   ui.selQuality.addEventListener('change', () => {
+     qualityMode = ui.selQuality.value;
+@@ -2753,7 +2780,10 @@
+     applyQuality(false);
+     toast('Qualité : ' + (qualityMode === 'auto' ? 'Auto → ' : '') + Q.label);
+   });
+-  ui.btnQuality.addEventListener('click', () => { ui.qualityPanel.classList.toggle('hidden'); if (!ui.qualityPanel.classList.contains('hidden')) updateFxIndicators(); });
++  ui.btnQuality.addEventListener('click', () => {
++    ui.qualityPanel.classList.toggle('hidden');
++    if (!ui.qualityPanel.classList.contains('hidden')) { updateFxIndicators(); renderSlots(); updateMetaUI(); }
++  });
+   ui.fxClose.addEventListener('click', () => ui.qualityPanel.classList.add('hidden'));
+   ui.qualityPanel.addEventListener('click', (e) => { if (e.target === ui.qualityPanel) ui.qualityPanel.classList.add('hidden'); });
+   ui.fxList.addEventListener('change', (e) => {
+@@ -2800,6 +2830,12 @@
+   if (ui.selMap) ui.selMap.addEventListener('change', () => switchMap(ui.selMap.value));
+   if (ui.btnShare) ui.btnShare.addEventListener('click', shareMapCode);
+   if (ui.btnImport) ui.btnImport.addEventListener('click', importMapCode);
++  if (ui.btnUndo) ui.btnUndo.addEventListener('click', undoMap);
++  if (ui.btnRedo) ui.btnRedo.addEventListener('click', redoMap);
++  if (ui.btnCopy) ui.btnCopy.addEventListener('click', copySelected);
++  if (ui.btnPaste) ui.btnPaste.addEventListener('click', pasteCopied);
++  if (ui.btnRandom) ui.btnRandom.addEventListener('click', randomMap);
++  updateEditButtons();
+   ui.btnCenter.addEventListener('click', () => {
+     const entry = items.find(e => e.id === selectedId);
+     if (entry) {

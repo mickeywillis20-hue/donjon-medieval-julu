@@ -1,0 +1,20 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2181,6 +2181,17 @@
+       ctx.fillRect(c * cs, r * cs, cs + 0.5, cs + 0.5);
+     }
+   }
++  const wx = (x, z) => [(x / TILE + GRID / 2) * cs, (z / TILE + GRID / 2) * cs];
++  // Portes : petits traits dorés sur les frontières entre salles
++  ctx.strokeStyle = '#ffcf7a'; ctx.lineWidth = Math.max(1.6, cs * 0.28);
++  for (const d of dungeonDoors) {
++    const p = wx(d.x, d.z), half = cs * 0.34;
++    ctx.beginPath();
++    if (Math.abs(Math.cos(d.ry)) > 0.7) { ctx.moveTo(p[0] - half, p[1]); ctx.lineTo(p[0] + half, p[1]); }
++    else { ctx.moveTo(p[0], p[1] - half); ctx.lineTo(p[0], p[1] + half); }
++    ctx.stroke();
++  }
++  // Coffres fermés (carrés dorés), sortie (cercle bleu), monstres (carrés rouges, boss en losange plus grand)
+   for (const e of items) {
+     if (e.kind !== 'item' || !e.rt) continue;
+     if (e.type === 'sortie') {

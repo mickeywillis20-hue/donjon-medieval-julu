@@ -1,0 +1,83 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2466,6 +2466,80 @@
+   saveNow();
+ }
+ 
++function snapshotMap() { return JSON.stringify(mapData().items); }
++function pushUndo() {
++  undoStack.push(snapshotMap());
++  if (undoStack.length > 40) undoStack.shift();
++  redoStack.length = 0;
++  updateEditButtons();
++}
++function updateEditButtons() {
++  if (ui.btnUndo) ui.btnUndo.disabled = !undoStack.length;
++  if (ui.btnRedo) ui.btnRedo.disabled = !redoStack.length;
++  if (ui.btnPaste) ui.btnPaste.disabled = !copiedEntry;
++}
++function restoreMapSnapshot(str) {
++  for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
++  items = []; selectedId = null; itemSeq = 1;
++  loadData(JSON.parse(str));
++  saveNow(true);
++  selectItem(null);
++  clearSavedRun();
++  const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
++  if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); }
++  updateEditButtons(); renderSlots();
++}
++function undoMap() {
++  if (!undoStack.length) { toast('Rien à annuler.'); return; }
++  redoStack.push(snapshotMap());
++  restoreMapSnapshot(undoStack.pop());
++  toast('↶ Action annulée.');
++}
++function redoMap() {
++  if (!redoStack.length) { toast('Rien à rétablir.'); return; }
++  undoStack.push(snapshotMap());
++  restoreMapSnapshot(redoStack.pop());
++  toast('↷ Action rétablie.');
++}
++function copySelected() {
++  const entry = items.find(e => e.id === selectedId);
++  if (!entry) { toast('Choisis d’abord un élément à copier.'); return; }
++  const d = mapData().items.find(x => x.id === entry.id);
++  if (!d) return;
++  copiedEntry = JSON.parse(JSON.stringify(d));
++  delete copiedEntry.id;
++  updateEditButtons(); audio.sfx('ui');
++  toast('📋 Élément copié. Touche Coller pour le poser à côté.');
++}
++function pasteCopied() {
++  if (!copiedEntry) { toast('Choisis un élément puis touche Copier.'); return; }
++  let entry = null;
++  if (copiedEntry.kind === 'room') {
++    const offsets = [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2], [2, -2], [-2, 2], [3, 0], [-3, 0], [0, 3], [0, -3]];
++    for (const o of offsets) {
++      const test = { type: copiedEntry.type, cx: copiedEntry.cx + o[0], cz: copiedEntry.cz + o[1], rotY: copiedEntry.rotY };
++      if (canPlaceRoom(grid, test, null)) { entry = addRoomEntry(copiedEntry.type, test.cx, test.cz, copiedEntry.rotY, 1, null, false); break; }
++    }
++    if (!entry) { toast('Pas de place libre à côté pour coller cette salle.'); return; }
++  } else {
++    entry = addItem(copiedEntry.type, copiedEntry.x + 2.2, copiedEntry.z + 2.2, copiedEntry.y || 0, copiedEntry.rotY || 0, copiedEntry.scale || 1);
++  }
++  if (entry) { selectItem(entry.id); saveNow(); toast('📌 Élément collé.'); }
++}
++function randomMap() {
++  if (!confirm('Créer un donjon aléatoire ? La carte actuelle sera remplacée.')) return;
++  if (mode !== 'editor') setMode('editor');
++  pushUndo();
++  for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
++  items = []; selectedId = null; itemSeq = 1;
++  loadData(randomMapData());
++  saveNow(); selectItem(null); clearSavedRun();
++  const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
++  if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); charState.pos.set(p.x, 0, p.z); }
++  updateEditButtons(); renderSlots();
++  toast('🎲 Nouveau donjon aléatoire créé !' + (undoStack.length ? ' Annuler le remet.' : ''));
++}
++
+ function deleteSelected() {
+   const entry = items.find(e => e.id === selectedId);
+   if (!entry) return;
