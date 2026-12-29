@@ -1,0 +1,92 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1517,6 +1788,10 @@
+     }
+   }
+ 
++  // Sauvegarde régulière de la partie en cours (pour reprendre plus tard)
++  runSaveT -= dt;
++  if (runSaveT <= 0) { runSaveT = 2; saveRun(); }
++
+   // aide en haut de l'écran
+   hintTimer -= dt;
+   if (hintTimer <= 0) {
+@@ -1613,6 +1888,49 @@
+   }
+ }
+ 
++// ------------------------------------------------------------------ Petite carte en haut à l'écran
++function updateMinimap(dt) {
++  if (!ui.minimap || mode !== 'play' || !grid) return;
++  minimapT -= dt;
++  if (minimapT > 0) return;
++  minimapT = 0.12;
++  const cv = ui.minimap;
++  if (!miniCtx) miniCtx = cv.getContext('2d');
++  const ctx = miniCtx;
++  if (!ctx) return;
++  const S = cv.width, cs = S / GRID;
++  ctx.clearRect(0, 0, S, S);
++  // Salles du donjon
++  for (let r = 0; r < GRID; r++) {
++    for (let c = 0; c < GRID; c++) {
++      const id = grid.roomAt[r * GRID + c];
++      if (!id) continue;
++      const t = grid.typeAt[r * GRID + c];
++      ctx.fillStyle = t === 'entree' ? 'rgba(160,190,110,.78)' : t === 'trone' ? 'rgba(205,130,90,.78)' : t === 'lagune' ? 'rgba(90,165,205,.74)' : 'rgba(175,145,108,.74)';
++      ctx.fillRect(c * cs, r * cs, cs + 0.5, cs + 0.5);
++    }
++  }
++  // Sortie (point bleu) et monstres vivants (points rouges)
++  for (const e of items) {
++    if (e.kind !== 'item' || !e.rt) continue;
++    if (e.type === 'sortie') {
++      const x = (e.x / TILE + GRID / 2) * cs, y = (e.z / TILE + GRID / 2) * cs;
++      ctx.fillStyle = '#6fe3ff'; ctx.beginPath(); ctx.arc(x, y, 4.4, 0, Math.PI * 2); ctx.fill();
++      ctx.strokeStyle = '#06182a'; ctx.lineWidth = 1.4; ctx.stroke();
++    } else if (e.rt.hp !== undefined && e.rt.alive) {
++      const ex = e.rt.px !== undefined ? e.rt.px : e.x, ez = e.rt.pz !== undefined ? e.rt.pz : e.z;
++      const x = (ex / TILE + GRID / 2) * cs, y = (ez / TILE + GRID / 2) * cs;
++      ctx.fillStyle = '#ff5a4a'; ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
++    }
++  }
++  // Chevalier : point jaune avec la direction du regard
++  const hx = (charState.pos.x / TILE + GRID / 2) * cs, hy = (charState.pos.z / TILE + GRID / 2) * cs;
++  ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#241505'; ctx.lineWidth = 1.6;
++  ctx.beginPath(); ctx.arc(hx, hy, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
++  ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.2;
++  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.sin(charState.yaw) * 8, hy + Math.cos(charState.yaw) * 8); ctx.stroke();
++}
++
+ // ------------------------------------------------------------------ Murs transparents
+ // Un mur qui passe entre la caméra et le chevalier devient transparent (au lieu de seulement rapprocher la caméra).
+ const _wallRay = new THREE.Raycaster();
+@@ -1668,6 +1986,20 @@
+   requestAnimationFrame(frame);
+   const dt = Math.min(0.1, clock.getDelta());
+   elapsed += dt;
++  // Qualité Auto : si le jeu rame trop au début, passe tout seul en qualité Bas
++  if (!perfCheck.done && qualityMode === 'auto' && mode === 'play') {
++    if (!perfCheck.start) perfCheck.start = performance.now();
++    perfCheck.frames++;
++    const ms = performance.now() - perfCheck.start;
++    if (ms > 4500) {
++      perfCheck.done = true;
++      if (perfCheck.frames * 1000 / ms < 22) {
++        qualityMode = 'bas'; Q = QUALITIES.bas; FX = Object.assign({}, Q.fx);
++        applyQuality(false); saveSettings();
++        toast('Qualité Bas activée automatiquement : le jeu était trop lent.');
++      }
++    }
++  }
+   if (mode === 'play' && !paused) updateGame(dt);
+   updateCreatures(dt);
+   updatePropsAnim(dt);
+@@ -1675,6 +2007,7 @@
+   updateParticles(dt);
+   updateSelectionRing();
+   updateCamera(dt);
++  updateMinimap(dt);
+   updateWallFade(dt);
+   updateSun();
+   if (waterMat) waterMat.uniforms.time.value = elapsed;

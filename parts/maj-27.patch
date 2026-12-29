@@ -1,0 +1,105 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1825,26 +2158,32 @@
+ }
+ 
+ function resetMap() {
+-  if (!confirm('Remettre le donjon de départ ? Ta carte actuelle sera effacée.')) return;
++  const label = MAP_LABELS[currentMapKey] || 'Départ';
++  if (!confirm('Remettre le donjon « ' + label + ' » de départ ? Ta carte actuelle sera effacée.')) return;
+   for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
+   items = [];
+   selectedId = null;
+   itemSeq = 1;
+-  loadData(defaultMap());
++  const fresh = defaultMapFor(currentMapKey);
++  if (mapsStore) mapsStore.maps[currentMapKey] = fresh;
++  loadData(fresh);
+   saveNow();
+   selectItem(null);
++  clearSavedRun();
+   if (mode === 'play') resetRun();
+   else {
+     const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
+     if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); charState.pos.set(p.x, 0, p.z); }
+   }
+-  toast('Donjon de départ restauré.');
++  toast('Donjon « ' + label + ' » restauré.');
+ }
+ 
+ // ------------------------------------------------------------------ Pause automatique
+ function pauseGame() {
+   if (mode !== 'play' || !runActive || paused || player.dead || player.won) return;
++  saveRun();
+   paused = true; attackHeld = false;
++  audio.sfx('pause');
+   if (ui.btnAttack) { ui.btnAttack.classList.remove('pressed'); ui.btnAttack.classList.remove('hit'); }
+   endJoy();
+   if (ui.pause) ui.pause.classList.remove('hidden');
+@@ -1853,6 +2192,7 @@
+ function resumeGame() {
+   if (!paused) return;
+   paused = false;
++  audio.sfx('ui');
+   if (ui.pause) ui.pause.classList.add('hidden');
+   clock.getDelta();
+   accum.reset = true;
+@@ -1870,6 +2210,7 @@
+   attackHeld = false;
+   if (m === 'editor') {
+     runActive = false;
++    clearSavedRun();
+     renderPalette();
+     const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
+     if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); }
+@@ -2005,6 +2346,9 @@
+ 
+ function bindUI() {
+   buildFxList();
++  const unlockAudio = () => audio.unlock();
++  window.addEventListener('pointerdown', unlockAudio);
++  window.addEventListener('keydown', unlockAudio);
+   ui.btnMode.addEventListener('click', () => setMode(mode === 'play' ? 'editor' : 'play'));
+ 
+   // Qualité et menu des 12 effets
+@@ -2035,6 +2379,21 @@
+     toast('Les 12 effets reprennent les réglages de la qualité ' + Q.label + '.');
+   });
+ 
++  // Difficulté
++  if (ui.selDiff) ui.selDiff.addEventListener('change', () => {
++    if (!DIFFICULTIES[ui.selDiff.value]) return;
++    difficulty = ui.selDiff.value; diff = DIFFICULTIES[difficulty]; saveDifficulty();
++    toast('Difficulté : ' + diff.label + ' (s’applique à la prochaine partie).');
++  });
++
++  // Sons et musique
++  if (ui.chkSound) ui.chkSound.addEventListener('change', () => {
++    audioCfg.sound = !!ui.chkSound.checked; applyAudioUI(); saveAudioCfg(); audio.sfx('ui');
++  });
++  if (ui.chkMusic) ui.chkMusic.addEventListener('change', () => {
++    audioCfg.music = !!ui.chkMusic.checked; applyAudioUI(); saveAudioCfg();
++  });
++
+   // Aide
+   ui.btnHelp.addEventListener('click', () => ui.help.classList.toggle('hidden'));
+   ui.helpClose.addEventListener('click', () => ui.help.classList.add('hidden'));
+@@ -2045,6 +2404,9 @@
+   ui.btnDesel.addEventListener('click', () => selectItem(null));
+   ui.btnReset.addEventListener('click', resetMap);
+   ui.btnSave.addEventListener('click', () => { saveNow(); toast('Donjon sauvegardé sur ce téléphone.'); });
++  if (ui.selMap) ui.selMap.addEventListener('change', () => switchMap(ui.selMap.value));
++  if (ui.btnShare) ui.btnShare.addEventListener('click', shareMapCode);
++  if (ui.btnImport) ui.btnImport.addEventListener('click', importMapCode);
+   ui.btnCenter.addEventListener('click', () => {
+     const entry = items.find(e => e.id === selectedId);
+     if (entry) {
+@@ -2101,6 +2463,7 @@
+   ui.btnAttack.addEventListener('pointercancel', atkUp);
+   window.addEventListener('blur', () => atkUp());
+   document.addEventListener('visibilitychange', () => { if (document.hidden) { atkUp(); endJoy(); pauseGame(); } });
++  window.addEventListener('pagehide', () => { if (mode === 'play' && runActive && !paused) saveRun(); });
+ 
+   // Empêche les glissements de l'interface de tourner la caméra
+   for (const id of ['hud', 'editor-ui', 'help', 'quality-panel', 'end']) {
+   }

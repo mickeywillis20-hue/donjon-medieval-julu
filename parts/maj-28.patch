@@ -1,0 +1,15 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2309,5 +2672,11 @@
+   get scene() { return scene; },
+   get renderer() { return renderer; },
+   get camera() { return camera; },
+-  setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState
++  get paused() { return paused; },
++  get mapKey() { return currentMapKey; },
++  get difficulty() { return difficulty; },
++  get touchCfg() { return touchCfg; },
++  get audioCfg() { return audioCfg; },
++  get maps() { return mapsStore; },
++  setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState, switchMap, saveRun, applySavedRun, shareMapCode, importMapCode
+ };

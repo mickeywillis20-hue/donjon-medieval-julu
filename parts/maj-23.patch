@@ -1,0 +1,56 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1209,12 +1413,26 @@
+   rt.hp -= dmg;
+   rt.cd = Math.max(rt.cd, 0.3);
+   pulseAttackHit();
++  audio.sfx('hit');
+   emitBurst(rt.px, e.y + 1.2 * e.scale, rt.pz, 7, 1.0, 0.75, 0.35);
+   if (rt.hp <= 0) {
+-    rt.alive = false; rt.state = 'dead'; rt.deadT = 0; rt.fallDir = Math.random() < 0.5 ? 1 : -1;
++    const fallDir = Math.random() < 0.5 ? 1 : -1;
++    if (e.type === 'squelette' && !rt.revived) {
++      // Premier coup fatal : le squelette tombe, puis se relève une fois
++      rt.revived = true; rt.willRevive = true; rt.alive = false; rt.state = 'dead'; rt.deadT = 0; rt.fallDir = fallDir;
++      emitBurst(rt.px, e.y + 1.0 * e.scale, rt.pz, 12, 0.95, 0.85, 0.6);
++      toast('💀 Le squelette tombe… puis se relève !');
++      return;
++    }
++    rt.alive = false; rt.state = 'dead'; rt.deadT = 0; rt.fallDir = fallDir;
++    audio.sfx('kill');
+     emitBurst(rt.px, e.y + 1.0 * e.scale, rt.pz, 16, 0.95, 0.55, 0.25);
+     if (e.type === 'boss') toast('👑 Le gardien du trône est vaincu ! Cours vers la sortie 🌀');
+-    else toast('⚔️ ' + ITEM_TYPES[e.type].label + ' vaincu !');
++    else if (e.type === 'gardien') {
++      player.keys++;
++      toast('👺 Le gardien gobelin tombe et lâche une clé 🔑 !');
++      audio.sfx('key');
++    } else toast('⚔️ ' + ITEM_TYPES[e.type].label + ' vaincu !');
+     updateHud();
+   }
+ }
+@@ -1222,6 +1440,7 @@
+ // Coup d'épée : touche les monstres vivants devant le chevalier
+ function startAttack() {
+   player.attackCd = 0.55; player.attackT = 0.38;
++  audio.sfx('swing');
+   // Vise le monstre le plus proche dans l'allonge : le chevalier se tourne un peu vers lui
+   let aim = null, aimDist = Infinity;
+   for (const e of items) {
+@@ -1247,13 +1466,15 @@
+     if (d > reach) continue;
+     const dot = (ex * dx + ez * dz) / d;
+     if (dot < -0.35) continue; // pas dans le dos
+-    hitMonster(e, 2);
++    hitMonster(e, player.sword >= 2 ? 4 : 2);
+   }
+ }
+ 
+ function win() {
+   if (player.won || player.dead) return;
+   player.won = true;
++  clearSavedRun();
++  audio.sfx('win');
+   emitBurst(charState.pos.x, 1.5, charState.pos.z, 26, 0.4, 0.9, 1.0);
+   showEnd('win');
+ }

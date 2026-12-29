@@ -1,0 +1,70 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1264,36 +1485,57 @@
+     if (e.kind !== 'item' || !e.rt || e.rt.hp === undefined) continue;
+     const st = CREATURE_STATS[e.type], rt = e.rt;
+     const fighting = runActive && mode === 'play' && !paused && !player.dead && !player.won;
++    // Squelette : se relève une fois après être tombé
++    if (!rt.alive && rt.willRevive && fighting && rt.state === 'dead' && (rt.deadT || 0) > 2.0) {
++      rt.alive = true; rt.willRevive = false; rt.state = 'chase'; rt.hp = Math.max(1, Math.round(2 * diff.hp));
++      rt.attackT = 0; rt.cd = 0.8; rt.deadT = 0; e.group.rotation.z = 0;
++      emitBurst(rt.px, e.y + 0.8, rt.pz, 10, 0.8, 0.9, 1.0);
++      audio.sfx('hit');
++    }
+     if (rt.alive && fighting) {
+       let dx = charState.pos.x - rt.px, dz = charState.pos.z - rt.pz;
+       const dist = Math.hypot(dx, dz) || 0.001;
++      const spd = st.speed * diff.speed;
+       rt.cd -= dt;
+       if (rt.state === 'attack') {
+         rt.attackT += dt;
+         if (rt.attackT >= 0.45) {
+           rt.state = 'chase'; rt.attackT = 0;
+-          if (dist < st.range + 0.8) hurtPlayer(st.dmg);
++          if (st.ranged) {
++            // Archer : la flèche touche le chevalier de loin
++            if (dist < st.range + 2.5) {
++              emitBurst(charState.pos.x, 1.3, charState.pos.z, 5, 1.0, 0.5, 0.2);
++              hurtPlayer(st.dmg);
++            }
++          } else if (dist < st.range + 0.8) hurtPlayer(st.dmg);
+         }
+       } else if (dist < st.aggro * Math.min(1.3, e.scale)) {
+         rt.state = 'chase';
+         e.group.rotation.y = Math.atan2(dx, dz);
+-        if (dist > st.range * 0.8) {
++        const rr = 0.42 * Math.min(1.4, e.scale);
++        const walk = (nx, nz) => {
++          if (gridWalk(grid, nx, nz, rr)) { rt.px = nx; rt.pz = nz; }
++          else if (gridWalk(grid, nx, rt.pz, rr)) rt.px = nx;
++          else if (gridWalk(grid, rt.px, nz, rr)) rt.pz = nz;
++        };
++        if (st.ranged) {
++          // L'archer garde ses distances : il recule si le chevalier approche trop
++          const ux = dx / dist, uz = dz / dist;
++          if (dist < st.keep) walk(rt.px - ux * spd * 0.75 * dt, rt.pz - uz * spd * 0.75 * dt);
++          else if (dist > st.range) walk(rt.px + ux * spd * 0.8 * dt, rt.pz + uz * spd * 0.8 * dt);
++        } else if (dist > st.range * 0.8) {
+           // trajectoire : droit vers le joueur (+ ondulation pour la chauve-souris)
+           const wob = e.type === 'chauve_souris' ? Math.sin(elapsed * 3.0 + rt.phase) * 0.8 : 0;
+           const ux = dx / dist, uz = dz / dist;
+-          const nx = rt.px + (ux * st.speed + (-uz) * wob) * dt;
+-          const nz = rt.pz + (uz * st.speed + ux * wob) * dt;
+-          const rr = 0.42 * Math.min(1.4, e.scale);
+-          if (gridWalk(grid, nx, nz, rr)) { rt.px = nx; rt.pz = nz; }
+-          else if (gridWalk(grid, nx, rt.pz, rr)) rt.px = nx;
+-          else if (gridWalk(grid, rt.px, nz, rr)) rt.pz = nz;
++          walk(rt.px + (ux * spd + (-uz) * wob) * dt, rt.pz + (uz * spd + ux * wob) * dt);
+         }
+-        if (dist < st.range && rt.cd <= 0) { rt.state = 'attack'; rt.attackT = 0; rt.cd = st.cd; }
++        const attackRange = st.ranged ? st.range + 0.5 : st.range;
++        if (dist < attackRange && rt.cd <= 0) { rt.state = 'attack'; rt.attackT = 0; rt.cd = st.cd; }
+       } else if (Math.hypot(rt.px - e.x, rt.pz - e.z) > 0.25) {
+         // retour vers son point de garde
+         rt.state = 'chase';
+         const hx = e.x - rt.px, hz = e.z - rt.pz, hd = Math.hypot(hx, hz) || 1;
+-        const nx = rt.px + hx / hd * st.speed * dt, nz = rt.pz + hz / hd * st.speed * dt;
++        const nx = rt.px + hx / hd * spd * dt, nz = rt.pz + hz / hd * spd * dt;
+         if (gridWalk(grid, nx, nz, 0.42)) { rt.px = nx; rt.pz = nz; e.group.rotation.y = Math.atan2(hx, hz); }
+         else { rt.px = e.x; rt.pz = e.z; }
+       } else { rt.state = 'idle'; }
