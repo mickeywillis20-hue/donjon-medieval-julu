@@ -30,7 +30,7 @@ jobs:
           mkdir -p site
           cp -r index.html styles.css js manifest.webmanifest sw.js icon.svg icons site/
           cat parts/main-1.txt parts/main-2.txt parts/main-3.txt > site/js/main.js
-          for p in 1 2 3 4 5 6 7 8; do patch -p1 -d site < parts/maj-$p.patch; done
+          for p in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28; do patch -p1 -d site < parts/maj-$p.patch; done
           node --input-type=module --check < site/js/main.js
           ls -la site
       - name: Preparer Pages
