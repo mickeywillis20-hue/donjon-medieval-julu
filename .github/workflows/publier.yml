@@ -30,7 +30,7 @@ jobs:
           mkdir -p site
           cp -r index.html styles.css js manifest.webmanifest sw.js icon.svg icons site/
           cat parts/main-1.txt parts/main-2.txt parts/main-3.txt > site/js/main.js
-          node --check site/js/main.js
+          node --input-type=module --check < site/js/main.js
           ls -la site
       - name: Preparer Pages
         uses: actions/configure-pages@v5
