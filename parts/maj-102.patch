@@ -1,0 +1,40 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -231,20 +231,29 @@
+       for (let i = 0; i < 4; i++) {
+         const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+         add(g, geo('itBrazLeg', () => { const c = new THREE.CylinderGeometry(0.055, 0.085, 2.05, 7); c.translate(0, 1.02, 0); return c; }), M.iron, Math.sin(a) * 0.48, 0, Math.cos(a) * 0.48, Math.cos(a) * 0.24, 0, -Math.sin(a) * 0.24);
+-      }
+-      add(g, geo('itBrazBowl', () => { const c = new THREE.CylinderGeometry(0.68, 0.4, 0.45, 12); c.translate(0, 2.15, 0); return c; }), M.iron);
+-      add(g, geo('itBrazRing', () => { const t = new THREE.TorusGeometry(0.68, 0.07, 6, 16); t.rotateX(Math.PI / 2); return t; }), M.gold, 0, 2.38, 0);
+-      const flame = add(g, geo('itBrazFlame', () => { const c = new THREE.ConeGeometry(0.46, 1.0, 8); c.translate(0, 0.5, 0); return c; }), M.fire, 0, 2.38, 0);
++        add(g, geo('itBrazFoot', () => { const c = new THREE.ConeGeometry(0.12, 0.3, 5); c.rotateX(Math.PI); c.translate(0, 0.15, 0); return c; }), M.darkMetal, Math.sin(a) * 0.66, 0, Math.cos(a) * 0.66, Math.cos(a) * 0.2, 0, -Math.sin(a) * 0.2);
++      }
++      add(g, geo('itBrazBasket', () => { const t = new THREE.TorusGeometry(0.42, 0.045, 6, 16); t.rotateX(Math.PI / 2); return t; }), M.darkMetal, 0, 0.55, 0);
++      add(g, geo('itBrazBowl', () => { const c = new THREE.CylinderGeometry(0.72, 0.4, 0.48, 14); c.translate(0, 2.15, 0); return c; }), M.iron);
++      add(g, geo('itBrazBand', () => { const c = new THREE.CylinderGeometry(0.56, 0.5, 0.14, 14); c.translate(0, 2.02, 0); return c; }), M.bossArmor);
++      add(g, geo('itBrazRing', () => { const t = new THREE.TorusGeometry(0.7, 0.08, 6, 18); t.rotateX(Math.PI / 2); return t; }), M.gold, 0, 2.39, 0);
++      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(g, geo('itBrazSpike', () => { const c = new THREE.ConeGeometry(0.075, 0.3, 5); c.translate(0, 0.15, 0); return c; }), M.gold, Math.sin(a) * 0.68, 2.32, Math.cos(a) * 0.68, 0, 0, 0); }
++      add(g, geo('itBrazCoals', () => new THREE.SphereGeometry(0.5, 12, 7)), M.eyeRed, 0, 2.4, 0, 0, 0, 0, 1, 0.3, 1).castShadow = false;
++      const flame = add(g, geo('itBrazFlame', () => { const c = new THREE.ConeGeometry(0.46, 1.0, 9); c.translate(0, 0.5, 0); return c; }), M.fire, 0, 2.4, 0);
+       flame.castShadow = false;
+-      add(g, geo('itBrazCore', () => new THREE.OctahedronGeometry(0.2, 0)), M.eye, 0, 2.72, 0).castShadow = false;
++      add(g, geo('itBrazFlame2', () => { const c = new THREE.ConeGeometry(0.27, 0.7, 8); c.translate(0, 0.35, 0); return c; }), M.lampGlow, 0.08, 2.48, -0.05).castShadow = false;
++      add(g, geo('itBrazCore', () => new THREE.OctahedronGeometry(0.2, 0)), M.eye, 0, 2.78, 0).castShadow = false;
+       g.userData.flicker = flame;
+       g.userData.beamDefs = [{ kind: 'lighthouse', pos: [0, 2.85, 0], length: 20, radiusTop: 0.55, radiusBottom: 3.4, color: [1.0, 0.62, 0.3], intensity: 0.3 }];
+       break;
+     }
+     case 'tonneau': {
+-      add(g, geo('itBarrelBody', () => { const c = new THREE.CylinderGeometry(0.5, 0.56, 1.15, 12, 1); c.translate(0, 0.575, 0); scaleCylUV(c, 2, 1.2); return c; }), M.wood);
+-      for (const y of [0.26, 0.9]) add(g, geo('itBarrelHoop', () => { const c = new THREE.CylinderGeometry(0.575, 0.575, 0.09, 12); return c; }), M.iron, 0, y, 0);
+-      add(g, geo('itBarrelTop', () => new THREE.CylinderGeometry(0.47, 0.47, 0.06, 12)), M.woodDark, 0, 1.16, 0);
++      add(g, geo('itBarrelBody', () => { const c = new THREE.CylinderGeometry(0.5, 0.56, 1.15, 14, 1); c.translate(0, 0.575, 0); scaleCylUV(c, 2, 1.2); return c; }), M.wood);
++      // douves saillantes tout autour
++      for (let i = 0; i < 12; i++) {
++        const a = i * Math.PI / 6;
++        add(g, geo('itBarrelStave', () => { const b = new THREE.BoxGeometry(0.11, 1.12, 0.07); b.translate(0, 0.575, 0); return b; }), M.woodDark, Math.sin(a) * 0.525, 0, Math.cos(a) * 0.525, 0, a, 0);
++      }
+       break;
+     }
+     case 'caisse': {
