@@ -1,0 +1,46 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -435,12 +435,25 @@
+       add(g, geo('itExitLintelGold', () => new THREE.BoxGeometry(3.94, 0.08, 0.99)), M.gold, 0, 4.02, 0);
+       for (const s of [-1, 1]) {
+         add(g, geo('itExitBase', () => new THREE.BoxGeometry(0.92, 0.34, 1.0)), M.stoneDark, s * 1.55, 0.17, 0);
++        add(g, geo('itExitBaseGold', () => new THREE.BoxGeometry(0.78, 0.07, 0.9)), M.gold, s * 1.55, 0.37, 0);
++        add(g, geo('itExitCap', () => new THREE.BoxGeometry(0.94, 0.28, 1.02)), M.stoneDark, s * 1.55, 3.4, 0);
++        add(g, geo('itExitCapGold', () => new THREE.BoxGeometry(0.8, 0.07, 0.92)), M.gold, s * 1.55, 3.26, 0);
++        for (const yy of [1.1, 2.1, 2.95]) add(g, geo('itExitRune', () => new THREE.OctahedronGeometry(0.085, 0)), s > 0 ? M.crystal : M.gold, s * 1.55, yy, 0.44, 0, 0, Math.PI / 4, 1, 1, 0.3);
++        add(g, geo('itExitFloat', () => new THREE.OctahedronGeometry(0.12, 0)), M.crystal, s * 1.02, 2.2 + (s > 0 ? 0.5 : 0.95), 0.2, 0, 0, Math.PI / 4, 1, 1.6, 1).castShadow = false;
++      }
+       g.userData.disc = disc;
+       g.userData.beamDefs = [{ kind: 'sun', pos: [0, 1.8, 0.2], radiusTop: 0.9, radiusBottom: 2.2, length: 8, color: [0.35, 0.8, 1.0], intensity: 0.4 }];
+       break;
+     }
+     case 'piques': {
+       add(g, geo('itSpikePlate', () => { const b = new THREE.BoxGeometry(2.0, 0.12, 2.0); b.translate(0, 0.06, 0); scaleBoxUV(b, 0.45, 0.45); return b; }), M.stoneDark);
++      // cadre de pierre, coins dorés et rune d'avertissement (le groupe spikes reste inchangé)
++      for (const s of [-1, 1]) {
++        add(g, geo('itSpikeEdge', () => new THREE.BoxGeometry(2.04, 0.08, 0.12)), M.darkMetal, 0, 0.1, s * 0.96);
++        add(g, geo('itSpikeEdgeZ', () => new THREE.BoxGeometry(0.12, 0.08, 1.84)), M.darkMetal, s * 0.96, 0.1, 0);
++      }
++      for (const x of [-0.9, 0.9]) for (const z of [-0.9, 0.9]) add(g, geo('itSpikeCorner', () => new THREE.BoxGeometry(0.2, 0.16, 0.2)), M.gold, x, 0.1, z);
++      add(g, geo('itSpikeRune', () => { const t = new THREE.TorusGeometry(0.55, 0.035, 5, 22); t.rotateX(Math.PI / 2); return t; }), M.eyeRed, 0, 0.125, 0).castShadow = false;
+       const spikes = new THREE.Group(); g.add(spikes);
+       const spikeGeo = geo('itSpike', () => { const c = new THREE.ConeGeometry(0.12, 0.85, 6); c.translate(0, 0.425, 0); return c; });
+       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+@@ -456,11 +469,17 @@
+       // plaque de déclenchement au sol
+       add(g, geo('itSlabPlate', () => { const b = new THREE.BoxGeometry(1.9, 0.09, 1.9); b.translate(0, 0.045, 0); scaleBoxUV(b, 0.5, 0.5); return b; }), M.stoneDark);
+       add(g, geo('itSlabRune', () => new THREE.RingGeometry(0.35, 0.5, 16).rotateX(-Math.PI / 2)), M.eyeRed, 0, 0.1, 0).castShadow = false;
++      for (const s of [-1, 1]) {
++        add(g, geo('itSlabTrim', () => new THREE.BoxGeometry(1.94, 0.035, 0.08)), M.gold, 0, 0.095, s * 0.88);
++        add(g, geo('itSlabTrimZ', () => new THREE.BoxGeometry(0.08, 0.035, 1.72)), M.gold, s * 0.88, 0.095, 0);
++      }
++      add(g, geo('itSlabRuneGold', () => { const t = new THREE.TorusGeometry(0.66, 0.03, 5, 22); t.rotateX(Math.PI / 2); return t; }), M.gold, 0, 0.105, 0).castShadow = false;
+       // la grosse dalle suspendue prête à tomber
+       const slab = new THREE.Group();
+       add(slab, geo('itSlabBlock', () => { const b = new THREE.BoxGeometry(2.0, 0.75, 2.0); b.translate(0, 0.375, 0); scaleBoxUV(b, 0.55, 0.25); return b; }), M.stoneDark);
+       add(slab, geo('itSlabTooth', () => { const c = new THREE.ConeGeometry(0.12, 0.35, 5); c.rotateX(Math.PI); c.translate(0, -0.17, 0); return c; }), M.iron, -0.6, 0, -0.6);
+       add(slab, geo('itSlabTooth', () => { const c = new THREE.ConeGeometry(0.12, 0.35, 5); c.rotateX(Math.PI); c.translate(0, -0.17, 0); return c; }), M.iron, 0.6, 0, 0.6);
++      // ferrures, pointes et rune sur la dalle
+       slab.position.y = 3.3;
+       g.add(slab);
+       g.userData.slab = slab;

@@ -1,0 +1,45 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -480,6 +480,17 @@
+       add(slab, geo('itSlabTooth', () => { const c = new THREE.ConeGeometry(0.12, 0.35, 5); c.rotateX(Math.PI); c.translate(0, -0.17, 0); return c; }), M.iron, -0.6, 0, -0.6);
+       add(slab, geo('itSlabTooth', () => { const c = new THREE.ConeGeometry(0.12, 0.35, 5); c.rotateX(Math.PI); c.translate(0, -0.17, 0); return c; }), M.iron, 0.6, 0, 0.6);
+       // ferrures, pointes et rune sur la dalle
++      for (const yy of [0.16, 0.66]) {
++        for (const s of [-1, 1]) {
++          add(slab, geo('itSlabBand', () => new THREE.BoxGeometry(2.04, 0.07, 0.1)), M.iron, 0, yy, s * 0.92);
++          add(slab, geo('itSlabBandZ', () => new THREE.BoxGeometry(0.1, 0.07, 1.86)), M.iron, s * 0.92, yy, 0);
++        }
++      }
++      for (const [tx, tz] of [[-0.6, 0.6], [0.6, -0.6], [0, 0]]) add(slab, geo('itSlabTooth', () => { const c = new THREE.ConeGeometry(0.12, 0.35, 5); c.rotateX(Math.PI); c.translate(0, -0.17, 0); return c; }), M.iron, tx, 0, tz);
++      for (const s of [-1, 1]) {
++        add(slab, geo('itSlabSideRune', () => new THREE.BoxGeometry(0.34, 0.34, 0.04)), M.eyeRed, 0, 0.4, s * 1.01, 0, 0, Math.PI / 4, 1, 1, 1).castShadow = false;
++        add(slab, geo('itSlabSideTrim', () => new THREE.BoxGeometry(1.8, 0.06, 0.05)), M.gold, 0, 0.72, s * 1.02);
++      }
+       slab.position.y = 3.3;
+       g.add(slab);
+       g.userData.slab = slab;
+@@ -490,6 +501,11 @@
+       add(g, geo('itShieldDisc', () => { const c = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 18); return c; }), M.iron, 0, 1.05, 0, Math.PI / 2, 0, 0);
+       add(g, geo('itShieldRim', () => new THREE.TorusGeometry(0.55, 0.07, 6, 20)), M.gold, 0, 1.05, 0);
+       add(g, geo('itShieldBoss', () => new THREE.SphereGeometry(0.18, 10, 7)), M.gold, 0, 1.05, 0.09, 0, 0, 0, 1, 1, 0.6);
++      // croix bleue, bordure intérieure et rivets
++      add(g, geo('itShieldCross', () => new THREE.BoxGeometry(0.16, 0.78, 0.035)), M.clothBlue, 0, 1.05, 0.065);
++      add(g, geo('itShieldCrossH', () => new THREE.BoxGeometry(0.78, 0.16, 0.035)), M.clothBlue, 0, 1.05, 0.065);
++      add(g, geo('itShieldInnerRim', () => new THREE.TorusGeometry(0.42, 0.035, 5, 18)), M.steel, 0, 1.05, 0.07);
++      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(g, geo('itShieldRivet', () => new THREE.SphereGeometry(0.045, 6, 5)), M.steel, Math.cos(a) * 0.55, 1.05 + Math.sin(a) * 0.55, 0.08); }
+       g.userData.anim = 'bob';
+       break;
+     }
+@@ -499,6 +515,12 @@
+       add(g, geo('itPotionLiquid', () => new THREE.SphereGeometry(0.2, 10, 7)), M.eyeRed, 0, 0.92, 0).castShadow = false;
+       add(g, geo('itPotionNeck', () => { const c = new THREE.CylinderGeometry(0.09, 0.12, 0.3, 8); return c; }), M.crystal, 0, 1.32, 0);
+       add(g, geo('itPotionCork', () => { const c = new THREE.CylinderGeometry(0.1, 0.09, 0.12, 8); return c; }), M.woodDark, 0, 1.52, 0);
++      // reflet de verre, bague dorée, sceau de cire et étiquette
++      add(g, geo('itPotionGlint', () => new THREE.SphereGeometry(0.07, 8, 6)), M.lampGlow, -0.11, 1.06, 0.16, 0, 0, 0, 1, 1.5, 0.6).castShadow = false;
++      add(g, geo('itPotionRing', () => { const t = new THREE.TorusGeometry(0.105, 0.03, 5, 12); t.rotateX(Math.PI / 2); return t; }), M.gold, 0, 1.24, 0);
++      add(g, geo('itPotionSeal', () => new THREE.CylinderGeometry(0.07, 0.07, 0.04, 8)), M.eyeRed, 0, 1.56, 0.06, Math.PI / 2, 0, 0);
++      add(g, geo('itPotionTag', () => new THREE.BoxGeometry(0.16, 0.2, 0.025)), M.bone, 0.19, 1.18, 0.04, 0, 0, -0.25);
++      add(g, geo('itPotionCord', () => { const c = new THREE.CylinderGeometry(0.012, 0.012, 0.22, 5); return c; }), M.woodDark, 0.13, 1.3, 0.04, 0, 0, 0.5);
+       g.userData.anim = 'bob';
+       break;
+     }
