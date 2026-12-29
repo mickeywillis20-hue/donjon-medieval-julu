@@ -1,0 +1,11 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -21,7 +21,7 @@
+ import { ROOM_TYPES, ITEM_TYPES, PALETTE_GROUPS, DEFAULT_Y, CREATURE_STATS, isRoomType } from './catalog.js';
+ import {
+   GRID, TILE, WALL_H, WATER_Y, ABYSS_Y, cellToWorld, worldToCell, footprint, cellsOf,
+-  buildGrid, buildDungeon, gridWalk, canPlaceRoom
++  buildGrid, buildDungeon, gridWalk, canPlaceRoom, updateDungeonDecor
+ } from './world.js';
+ import { createItem } from './items.js';
+ import { createCharacter } from './character.js';

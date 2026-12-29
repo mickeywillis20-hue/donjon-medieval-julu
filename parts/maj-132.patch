@@ -1,0 +1,11 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -56,7 +56,7 @@
+     fx: { noise: true, normal: true, rough: true, ao: true, hdri: true, shadows: true, reflection: true, glass: true, particles: true, beams: true, motionblur: true, grading: true }
+   },
+   haut: {
+-    label: 'Haut', prMax: 1.75, scale: 1.0, terrainSeg: 128, shadowSize: 2048, particles: 170,
++    label: 'Haut', prMax: 1.5, scale: 1.0, terrainSeg: 128, shadowSize: 2048, particles: 170,
+     fog: 0.0040, bloom: 0.55, accum: 0.86,
+     fx: { noise: true, normal: true, rough: true, ao: true, hdri: true, shadows: true, reflection: true, glass: true, particles: true, beams: true, motionblur: true, grading: true }
+   }

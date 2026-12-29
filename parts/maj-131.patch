@@ -1,0 +1,11 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -51,7 +51,7 @@
+     fx: { noise: true, normal: true, rough: true, ao: true, hdri: true, shadows: false, reflection: false, glass: true, particles: true, beams: true, motionblur: false, grading: false }
+   },
+   moyen: {
+-    label: 'Moyen', prMax: 1.25, scale: 1.0, terrainSeg: 96, shadowSize: 1024, particles: 110,
++    label: 'Moyen', prMax: 1.0, scale: 1.0, terrainSeg: 80, shadowSize: 768, particles: 90,
+     fog: 0.0046, bloom: 0.42, accum: 0.7,
+     fx: { noise: true, normal: true, rough: true, ao: true, hdri: true, shadows: true, reflection: true, glass: true, particles: true, beams: true, motionblur: true, grading: true }
+   },

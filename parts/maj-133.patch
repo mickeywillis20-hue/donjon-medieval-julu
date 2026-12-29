@@ -1,0 +1,11 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -79,7 +79,7 @@
+ ];
+ 
+ function detectQuality() {
+-  // Sur téléphone, Auto choisit Moyen (demandé pour Julu).
++  // Sur téléphone : Moyen si le matériel est correct, sinon Bas pour rester fluide.
+   const ua = navigator.userAgent || '';
+   const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
+   if (mobile) return 'moyen';
