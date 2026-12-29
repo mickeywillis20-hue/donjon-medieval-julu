@@ -1,0 +1,18 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -642,3 +642,15 @@
+       pads.forEach(([sx, sz], i) => {
+         const px = cx + sx * (w / 2 - 3.0) + (i % 2 ? 0.8 : -0.6), pz = cz + sz * (d / 2 - 2.5) + (i % 3 - 1) * 0.6;
+         flat(group, dCircle(), M.leaves, px, WATER_Y + 0.032, pz, 0.36 + (i % 3) * 0.06, 0.36 + (i % 3) * 0.06, i * 0.7);
++        if (i % 3 === 0) { const fl = new THREE.Mesh(dSphere(), M.eye); fl.scale.setScalar(0.07); fl.position.set(px + 0.08, WATER_Y + 0.07, pz); fl.castShadow = false; group.add(fl); }
++      });
++      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
++        for (let k = 0; k < 3; k++) {
++          const reed = new THREE.Mesh(dCone(), M.leavesDeep);
++          reed.position.set(cx + sx * (w / 2 - 1.0) - k * 0.18 * sx, WATER_Y, cz + sz * (d / 2 - 1.7) + (k - 1) * 0.24);
++          reed.scale.set(0.055, 0.9 + k * 0.16, 0.055); reed.rotation.z = (k - 1) * 0.08; reed.castShadow = false; group.add(reed);
++        }
++      }
++    }
++  }
++}
