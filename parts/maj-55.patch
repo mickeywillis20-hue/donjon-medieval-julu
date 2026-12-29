@@ -1,0 +1,70 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1528,8 +1528,13 @@
+   const start = entree ? cellToWorld(entree.cx, entree.cz) : { x: 0, z: 0 };
+   charState.pos.set(start.x, 0, start.z);
+   charState.yaw = Math.PI; charState.speed = 0; charState.prevSpeed = 0; charState.vel.set(0, 0, 0);
++  player.maxHp = 100 + (meta.armor || 0) * 20;
+   player.hp = player.maxHp; player.keys = 0; player.gold = 0; player.invuln = 0; player.attackCd = 0; player.attackT = 0;
+   player.dead = false; player.won = false; player.armor = 0; player.sword = 1;
++  runStats = { time: 0, kills: 0, damage: 0, banked: false };
++  if (!tutorialDone) { tutorialStep = 0; tutorialMoved = 0; }
++  bossBarNear = false;
++  if (ui.bossBar) ui.bossBar.classList.add('hidden');
+   for (const d of dungeonDoors) { d.open = 0; d.radius = 2.7; if (d.left) d.left.rotation.y = 0; if (d.right) d.right.rotation.y = 0; }
+   for (const e of items) if (e.kind === 'item') initRuntime(e);
+   cameraState.yaw = charState.yaw + Math.PI; cameraState.pitch = 0.8; cameraState.dist = 11.5;
+@@ -1539,7 +1544,7 @@
+   runActive = true; mapDirty = false; hintTimer = 0; runSaveT = 2;
+   paused = false; if (ui.pause) ui.pause.classList.add('hidden');
+   clearSavedRun();
+-  hideEnd(); updateHud();
++  hideEnd(); updateHud(); renderTutorial(); renderSlots();
+   if (ui.hint) ui.hint.textContent = '';
+ }
+ function replenishRun() { resetRun(); }
+@@ -1553,17 +1558,42 @@
+   ui.keysCount.textContent = String(player.keys);
+   ui.goldCount.textContent = String(player.gold);
+   ui.roomsCount.textContent = String(items.filter(e => e.kind === 'room').length);
++  const boss = items.find(e => e.type === 'boss' && e.rt);
++  if (ui.bossBar) {
++    const bx = boss ? (boss.rt.px !== undefined ? boss.rt.px : boss.x) : 0, bz = boss ? (boss.rt.pz !== undefined ? boss.rt.pz : boss.z) : 0;
++    const nearBoss = boss && Math.hypot(bx - charState.pos.x, bz - charState.pos.z) < 18;
++    if (mode === 'play' && boss && boss.rt.alive && (nearBoss || boss.rt.hp < boss.rt.maxHp)) {
++      ui.bossBar.classList.remove('hidden');
++      ui.bossFill.style.width = clamp(boss.rt.hp / Math.max(1, boss.rt.maxHp), 0, 1) * 100 + '%';
++    } else ui.bossBar.classList.add('hidden');
++  }
+ }
+ 
+ function showEnd(kind) {
++  if (ui.tuto) ui.tuto.classList.add('hidden');
++  if (!runStats.banked) {
++    meta.gold += player.gold; runStats.banked = true;
++    saveMeta(); updateMetaUI(); renderSlots();
++  }
++  const total = Math.max(0, Math.floor(runStats.time));
++  const mm = Math.floor(total / 60), ss = String(total % 60).padStart(2, '0');
++  if (ui.endStats) {
++    ui.endStats.innerHTML =
++      '<div class="st">⏱️ Temps<b>' + mm + ' min ' + ss + ' s</b></div>' +
++      '<div class="st">⚔️ Monstres vaincus<b>' + runStats.kills + '</b></div>' +
++      '<div class="st">💰 Or ramassé<b>' + player.gold + '</b></div>' +
++      '<div class="st">🩸 Dégâts reçus<b>' + Math.round(runStats.damage) + '</b></div>' +
++      '<div class="st">🏛️ Salles<b>' + items.filter(e => e.kind === 'room').length + '</b></div>' +
++      '<div class="st">🏦 Or en banque<b>' + meta.gold + '</b></div>';
++  }
+   ui.end.classList.remove('hidden');
+   if (kind === 'dead') {
+     ui.endTitle.textContent = '💀 Tu es tombé…';
+-    ui.endText.textContent = 'Les monstres du donjon ont eu raison de toi. Reprends ton souffle et réessaie !';
++    ui.endText.textContent = 'Les monstres du donjon ont eu raison de toi. Ton or est mis en banque pour améliorer le chevalier.';
+     ui.endBtn.textContent = '↺ Réessayer';
+   } else {
+     ui.endTitle.textContent = '🏆 Donjon vaincu !';
+-    ui.endText.textContent = 'Or ramassé : ' + player.gold + ' · Salles explorées : ' + items.filter(e => e.kind === 'room').length + '. Retourne dans l’éditeur pour inventer un autre donjon !';
++    ui.endText.textContent = 'Bravo, chevalier ! Tu peux retourner dans l’éditeur pour inventer un autre donjon, ou améliorer ton équipement dans ✨ Qualité.';
+     ui.endBtn.textContent = '🎮 Rejouer';
+   }
+ }

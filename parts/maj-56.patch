@@ -1,0 +1,10 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1603,6 +1603,7 @@
+   if (player.dead || player.won || player.invuln > 0) return;
+   // Difficulté et bouclier réduisent les dégâts reçus
+   dmg = Math.max(1, Math.round(dmg * diff.dmg * (player.armor ? 0.65 : 1)));
++  runStats.damage += dmg;
+   player.hp = Math.max(0, player.hp - dmg);
+   player.invuln = 0.85;
+   audio.sfx('hurt');

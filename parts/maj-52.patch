@@ -1,0 +1,10 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -977,6 +977,7 @@
+   mapsStore = readMapsStore();
+   currentMapKey = mapsStore.current;
+   if (ui.selMap) ui.selMap.value = currentMapKey;
++  audio.setTheme(currentMapKey);
+   loadData(mapsStore.maps[currentMapKey]);
+ }
+ 

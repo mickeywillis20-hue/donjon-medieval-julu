@@ -1,0 +1,11 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1167,6 +1167,8 @@
+   if (!mapsStore || key === currentMapKey || MAP_KEYS.indexOf(key) < 0) return;
+   mapsStore.maps[currentMapKey] = mapData().items;
+   currentMapKey = key; mapsStore.current = key;
++  audio.setTheme(key);
++  undoStack.length = 0; redoStack.length = 0; copiedEntry = null; updateEditButtons();
+   for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
+   items = []; selectedId = null; itemSeq = 1;
+   loadData(mapsStore.maps[key]);

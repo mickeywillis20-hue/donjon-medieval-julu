@@ -1,0 +1,88 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1634,8 +1634,15 @@
+   rt.hp -= dmg;
+   rt.cd = Math.max(rt.cd, 0.3);
+   pulseAttackHit();
++  tutoAdvance(2);
++  if (e.type === 'boss' && rt.hp > 0 && rt.hp <= rt.maxHp * 0.45 && !rt.phase2) {
++    rt.phase2 = true;
++    audio.sfx('boss');
++    toast('👑 Le gardien du trône s’énerve : il frappe plus vite et projette une onde de choc !');
++  }
+   audio.sfx('hit');
+   emitBurst(rt.px, e.y + 1.2 * e.scale, rt.pz, 7, 1.0, 0.75, 0.35);
++  updateHud();
+   if (rt.hp <= 0) {
+     const fallDir = Math.random() < 0.5 ? 1 : -1;
+     if (e.type === 'squelette' && !rt.revived) {
+@@ -1646,6 +1653,8 @@
+       return;
+     }
+     rt.alive = false; rt.state = 'dead'; rt.deadT = 0; rt.fallDir = fallDir;
++    runStats.kills++;
++    if (e.type === 'boss') { runStats.kills++; } // le boss compte double
+     audio.sfx('kill');
+     emitBurst(rt.px, e.y + 1.0 * e.scale, rt.pz, 16, 0.95, 0.55, 0.25);
+     if (e.type === 'boss') toast('👑 Le gardien du trône est vaincu ! Cours vers la sortie 🌀');
+@@ -1687,13 +1696,14 @@
+     if (d > reach) continue;
+     const dot = (ex * dx + ez * dz) / d;
+     if (dot < -0.35) continue; // pas dans le dos
+-    hitMonster(e, player.sword >= 2 ? 4 : 2);
++    hitMonster(e, (player.sword >= 2 ? 4 : 2) + (meta.sword || 0));
+   }
+ }
+ 
+ function win() {
+   if (player.won || player.dead) return;
+   player.won = true;
++  tutoAdvance(3);
+   clearSavedRun();
+   audio.sfx('win');
+   emitBurst(charState.pos.x, 1.5, charState.pos.z, 26, 0.4, 0.9, 1.0);
+@@ -1716,13 +1726,24 @@
+     if (rt.alive && fighting) {
+       let dx = charState.pos.x - rt.px, dz = charState.pos.z - rt.pz;
+       const dist = Math.hypot(dx, dz) || 0.001;
+-      const spd = st.speed * diff.speed;
++      const isBoss = e.type === 'boss';
++      const phase2 = isBoss && (rt.phase2 || rt.hp <= rt.maxHp * 0.45);
++      const spd = st.speed * diff.speed * (phase2 ? 1.4 : 1);
+       rt.cd -= dt;
+       if (rt.state === 'attack') {
+         rt.attackT += dt;
+-        if (rt.attackT >= 0.45) {
++        const windup = rt.attackKind === 'slam' ? 0.72 : 0.45;
++        if (rt.attackT >= windup) {
+           rt.state = 'chase'; rt.attackT = 0;
+-          if (st.ranged) {
++          if (rt.attackKind === 'slam') {
++            // Onde de choc du boss : touche de loin, il faut s'éloigner pendant qu'il frappe le sol
++            rt.attackKind = null;
++            if (dist < 6.4) {
++              emitBurst(rt.px, 0.5, rt.pz, 22, 1.0, 0.45, 0.2);
++              emitBurst(charState.pos.x, 1.0, charState.pos.z, 10, 1.0, 0.6, 0.2);
++              hurtPlayer(Math.round(st.dmg * 0.55));
++            }
++          } else if (st.ranged) {
+             // Archer : la flèche touche le chevalier de loin
+             if (dist < st.range + 2.5) {
+               emitBurst(charState.pos.x, 1.3, charState.pos.z, 5, 1.0, 0.5, 0.2);
+@@ -1751,7 +1772,15 @@
+           walk(rt.px + (ux * spd + (-uz) * wob) * dt, rt.pz + (uz * spd + ux * wob) * dt);
+         }
+         const attackRange = st.ranged ? st.range + 0.5 : st.range;
+-        if (dist < attackRange && rt.cd <= 0) { rt.state = 'attack'; rt.attackT = 0; rt.cd = st.cd; }
++        if (rt.cd <= 0) {
++          if (isBoss && dist >= attackRange && dist < 7.4) {
++            // Attaque à distance : le boss lève les bras puis frappe le sol (onde de choc)
++            rt.state = 'attack'; rt.attackKind = 'slam'; rt.attackT = 0; rt.cd = phase2 ? 1.7 : 2.4;
++            audio.sfx('boss'); toast('👹 Le gardien du trône frappe le sol ! Éloigne-toi !');
++          } else if (dist < attackRange) {
++            rt.state = 'attack'; rt.attackKind = 'melee'; rt.attackT = 0; rt.cd = st.cd * (phase2 ? 0.7 : 1);
++          }
++        }
+       } else if (Math.hypot(rt.px - e.x, rt.pz - e.z) > 0.25) {
+         // retour vers son point de garde
+         rt.state = 'chase';

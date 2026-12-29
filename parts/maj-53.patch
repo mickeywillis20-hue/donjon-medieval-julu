@@ -1,0 +1,85 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1015,17 +1015,18 @@
+   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+   return items.length + ':' + h;
+ }
+-function readSavedRun() {
+-  try { const raw = localStorage.getItem(RUN_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
++function runKeyFor(slot) { return slot ? RUN_KEY + '-s' + slot : RUN_KEY; }
++function readSavedRun(slot = runSlot) {
++  try { const raw = localStorage.getItem(runKeyFor(slot)); if (raw) return JSON.parse(raw); } catch (e) {}
+   return null;
+ }
+ function clearSavedRun() {
+-  try { localStorage.removeItem(RUN_KEY); } catch (e) {}
+-}
+-function saveRun() {
+-  if (mode !== 'play' || !runActive || paused || player.dead || player.won) return;
++  try { localStorage.removeItem(runKeyFor(runSlot)); } catch (e) {}
++  renderSlots();
++}
++function buildRunData() {
+   const data = {
+-    v: 1, sig: runSig(), hp: player.hp, keys: player.keys, gold: player.gold,
++    v: 1, sig: runSig(), mapKey: currentMapKey, hp: player.hp, keys: player.keys, gold: player.gold,
+     armor: player.armor, sword: player.sword,
+     x: +charState.pos.x.toFixed(2), z: +charState.pos.z.toFixed(2), yaw: +charState.yaw.toFixed(3), camYaw: +cameraState.yaw.toFixed(3),
+     items: {}
+@@ -1042,7 +1043,47 @@
+     if (e.type === 'caisse') { r.x = +e.x.toFixed(2); r.z = +e.z.toFixed(2); }
+     data.items[e.id] = r;
+   }
+-  try { localStorage.setItem(RUN_KEY, JSON.stringify(data)); } catch (e) {}
++  return data;
++}
++function saveRun(slot = runSlot) {
++  if (mode !== 'play' || !runActive || paused || player.dead || player.won) return;
++  try { localStorage.setItem(runKeyFor(slot), JSON.stringify(buildRunData())); } catch (e) {}
++  if (slot === runSlot) renderSlots();
++}
++// Trois emplacements de sauvegarde par téléphone (l'emplacement 0 garde l'ancienne clé)
++function renderSlots() {
++  if (!ui.slotList) return;
++  let html = '';
++  for (let i = 0; i < 3; i++) {
++    const d = readSavedRun(i);
++    let desc = 'vide';
++    if (d) desc = '💚 ' + Math.round(num(d.hp, 0)) + ' · 💰 ' + Math.round(num(d.gold, 0)) + ' · 🗺️ ' + (MAP_LABELS[d.mapKey] || MAP_LABELS[currentMapKey] || 'Donjon');
++    if (i === runSlot) desc += ' · ✅ actif';
++    html += '<div class="slot-row"><span class="slot-name">Emplacement ' + (i + 1) + '<em>' + desc + '</em></span>' +
++      '<button type="button" data-slot-save="' + i + '">💾 Sauver</button>' +
++      '<button type="button" data-slot-load="' + i + '">' + (d ? '▶ Charger' : '—') + '</button></div>';
++  }
++  ui.slotList.innerHTML = html;
++}
++function useSlot(i) {
++  runSlot = i;
++  try { localStorage.setItem(SLOT_KEY, String(i)); } catch (e) {}
++}
++function saveSlot(i) {
++  if (mode !== 'play' || !runActive || player.dead || player.won) { toast('Lance une partie avant de sauvegarder.'); return; }
++  useSlot(i);
++  const data = buildRunData();
++  try { localStorage.setItem(runKeyFor(i), JSON.stringify(data)); } catch (e) {}
++  renderSlots(); audio.sfx('ui');
++  toast('💾 Partie sauvegardée dans l’emplacement ' + (i + 1) + '.');
++}
++function loadSlot(i) {
++  const d = readSavedRun(i);
++  if (!d) { toast('Emplacement ' + (i + 1) + ' vide.'); return; }
++  if (d.sig !== runSig()) { toast('❌ Cet emplacement ne correspond plus à la carte actuelle.'); return; }
++  if (mode !== 'play') setMode('play');
++  useSlot(i);
++  if (applySavedRun(d)) { saveRun(i); renderSlots(); audio.sfx('ui'); toast('▶ Partie chargée depuis l’emplacement ' + (i + 1) + '.'); }
+ }
+ function applySavedRun(data) {
+   if (!data || data.sig !== runSig()) return false;
+@@ -1109,6 +1150,7 @@
+   let data;
+   try { data = decodeMapCode(code); } catch (e) { toast('❌ Code de carte invalide.'); return; }
+   if (!confirm('Remplacer la carte actuelle par la carte importée ?')) return;
++  pushUndo();
+   for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
+   items = []; selectedId = null; itemSeq = 1;
+   loadData(data);

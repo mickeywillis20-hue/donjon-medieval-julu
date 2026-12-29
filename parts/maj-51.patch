@@ -1,0 +1,80 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -398,7 +398,9 @@
+   onResize();
+   selectItem(null);
+   setMode('play');
+-  if (savedRun && applySavedRun(savedRun)) toast('Partie reprise là où tu l’avais laissée.');
++  if (savedRun && applySavedRun(savedRun)) { saveRun(); toast('Partie reprise là où tu l’avais laissée.'); }
++  renderTutorial();
++  renderSlots();
+   ui.loading.classList.add('hidden');
+   clock.start();
+   requestAnimationFrame(frame);
+@@ -628,6 +630,7 @@
+ }
+ 
+ function addRoomEntry(type, cx, cz, rotY = 0, scale = 1, id = null, silent = false) {
++  if (!silent) pushUndo();
+   const entry = { id: nextId(id), kind: 'room', type, cx, cz, rotY, y: 0, scale: 1, x: 0, z: 0, group: null, beams: [] };
+   applyTransform(entry);
+   items.push(entry);
+@@ -638,6 +641,7 @@
+ function addItem(type, x, z, y = 0, rotY = 0, scale = 1, id = null, silent = false) {
+   if (!ITEM_TYPES[type] && !isRoomType(type)) return null;
+   if (isRoomType(type)) { const c = worldToCell(x, z); return addRoomEntry(type, c.c, c.r, rotY, scale, id, silent); }
++  if (!silent) pushUndo();
+   const g = createItem(type, M);
+   g.userData.isItem = true;
+   const entry = { id: nextId(id), kind: 'item', type, x, z, y, rotY, scale: clamp(scale, 0.3, 4), group: g, beams: [] };
+@@ -653,6 +657,7 @@
+ 
+ function removeEntry(entry) {
+   if (!entry) return;
++  pushUndo();
+   dropBeams(entry);
+   if (entry.group) scene.remove(entry.group);
+   items = items.filter(e => e !== entry);
+@@ -876,6 +881,42 @@
+     return out;
+   }
+   return defaultMap();
++}
++
++// Donjon aléatoire : un parcours simple et toujours jouable (entrée → salles → trône + salle annexe).
++function randomMapData() {
++  const out = [];
++  const room = (type, cx, cz, rotY = 0) => out.push({ kind: 'room', type, cx, cz, rotY });
++  const P = (type, c, r, ox = 0, oz = 0, y = 0, rotY = 0, scale = 1) => {
++    const p = cellToWorld(c, r);
++    out.push({ kind: 'item', type, x: +(p.x + ox).toFixed(2), z: +(p.z + oz).toFixed(2), y, rotY, scale });
++  };
++  const sideType = ['tresor', 'cachot', 'lagune'][Math.floor(Math.random() * 3)];
++  const topSide = Math.random() < 0.5;
++  const sideCz = topSide ? (sideType === 'lagune' ? 4 : 5) : (sideType === 'lagune' ? 20 : 19);
++  const corrCz = topSide ? 8 : 16;
++  room('entree', 3, 12); room('couloir', 6, 12); room('salle', 10, 12); room('couloir', 14, 12); room('trone', 18, 12);
++  room('couloir', 10, corrCz, Math.PI / 2); room(sideType, 10, sideCz);
++  // Entrée et couloir
++  P('torche', 2, 11, 1.2, 1.2); P('torche', 2, 13, 1.2, -1.2); P('herbes', 3, 13, 0.2, 0); P('torche', 6, 12, 0, 1.35);
++  // Grande salle : monstres et trésors variés
++  P('torche', 8, 10, 1.3, 1.3); P('torche', 12, 10, -1.3, 1.3); P('torche', 8, 14, 1.3, -1.3); P('torche', 12, 14, -1.3, -1.3);
++  P('colonne', 8, 12, 1.1, 1.1); P('colonne', 12, 12, -1.1, -1.1);
++  P('gobelin', 9, 11, -0.4, 0.3); P('archer', 11, 13, 0.4, -0.3); P('squelette', 11, 10, 0.2, 0.2); P('gardien', 9, 14, -0.2, -0.2);
++  P('coffre', 12, 14, -0.3, 0.2, 0, 0.3); P('cle', 8, 10, 0.2, 0.2); P('bouclier', 12, 11, 0.3, -0.2); P('potion', 8, 13, 0.2, 0.3);
++  P('piques', 10, 12, 0.5, 0.5);
++  // Couloir vers le trône
++  P('torche', 14, 12, 0, 1.35);
++  // Salle du trône : boss, sortie et coffre
++  P('torche', 16, 10, 1.3, 1.3); P('torche', 20, 10, -1.3, 1.3); P('torche', 16, 14, 1.3, -1.3); P('torche', 20, 14, -1.3, -1.3);
++  P('boss', 18, 12, 0.3, 0); P('sortie', 20, 14, 0, 0.2); P('cle', 20, 10, 0, 0); P('coffre', 17, 14, -0.2, -0.2, 0, 0.2); P('or', 16, 12, -0.3, 0.2);
++  // Salle annexe (trésor, cachot ou lagune)
++  if (sideType === 'lagune') {
++    P('potion', 9, sideCz - 1, 0, 0); P('dragon', 11, sideCz, 0, 0); P('or', 9, sideCz + 1, 0, 0); P('or', 11, sideCz - 1, 0.3, 0.2);
++  } else {
++    P('squelette', 10, sideCz, 0, 0); P('archer', 11, sideCz, 0.2, 0.3); P('cle', 9, sideCz, 0.2, 0.2); P('or', 11, sideCz, -0.3, -0.2); P('torche', 9, sideCz, 1.2, 1.2);
++  }
++  return out;
+ }
+ 
+ // Transforme une liste d'entrées (sauvegarde ou carte par défaut) en éléments réels
