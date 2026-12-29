@@ -1,7 +1,7 @@
 // Génère les icônes PNG de l'application (192, 512 et maskable 512) sans aucune dépendance.
 // Dessin pixel par pixel (ciel du soir, soleil, porte de donjon, herse, torche) puis encodage PNG (zlib).
 import { deflateSync } from 'node:zlib';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -114,6 +114,7 @@ function render(size, maskable) {
   return encodePNG(size, rgba);
 }
 
+mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, 'icon-192.png'), render(192, false));
 writeFileSync(join(OUT, 'icon-512.png'), render(512, false));
 writeFileSync(join(OUT, 'icon-maskable-512.png'), render(512, true));
