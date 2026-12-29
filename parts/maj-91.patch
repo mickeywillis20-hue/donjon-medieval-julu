@@ -1,0 +1,67 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -204,6 +204,64 @@
+   };
+   const rug = (bg, inner, gem) => mk(512, 512, (ctx, W) => {
+     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
++    ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 16; ctx.strokeRect(16, 16, W - 32, W - 32);
++    ctx.strokeStyle = inner; ctx.lineWidth = 10; ctx.strokeRect(40, 40, W - 80, W - 80);
++    ctx.strokeStyle = '#f0c66a'; ctx.lineWidth = 4; ctx.strokeRect(62, 62, W - 124, W - 124);
++    ctx.fillStyle = '#d9a441';
++    for (let i = 0; i < 10; i++) {
++      const p = 76 + i * (W - 152) / 9;
++      for (const [x, y] of [[p, 65], [p, W - 65], [65, p], [W - 65, p]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillRect(-6, -6, 12, 12); ctx.restore(); }
++    }
++    // médaillon central en losange
++    ctx.save(); ctx.translate(W / 2, W / 2);
++    ctx.rotate(Math.PI / 4);
++    ctx.fillStyle = '#1b2a4a'; ctx.fillRect(-118, -118, 236, 236);
++    ctx.strokeStyle = '#f0c66a'; ctx.lineWidth = 12; ctx.strokeRect(-118, -118, 236, 236);
++    ctx.fillStyle = gem; ctx.fillRect(-66, -66, 132, 132);
++    ctx.strokeStyle = '#f0c66a'; ctx.lineWidth = 6; ctx.strokeRect(-66, -66, 132, 132);
++    ctx.restore();
++    ctx.fillStyle = '#f0c66a';
++    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
++      ctx.beginPath(); ctx.arc(W / 2 + sx * 170, W / 2 + sy * 170, 20, 0, Math.PI * 2); ctx.fill();
++      ctx.fillStyle = '#1b2a4a'; ctx.beginPath(); ctx.arc(W / 2 + sx * 170, W / 2 + sy * 170, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#f0c66a';
++    }
++    // trame de tissage
++    ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 2;
++    for (let i = 0; i < W; i += 8) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, W); ctx.stroke(); }
++  });
++  const runner = mk(128, 512, (ctx, W, H) => {
++    ctx.fillStyle = '#5d111a'; ctx.fillRect(0, 0, W, H);
++    ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, W - 20, H - 20);
++    ctx.strokeStyle = '#1b2a4a'; ctx.lineWidth = 8; ctx.strokeRect(26, 26, W - 52, H - 52);
++    ctx.strokeStyle = '#f0c66a'; ctx.lineWidth = 4; ctx.strokeRect(38, 38, W - 76, H - 76);
++    ctx.fillStyle = '#e8bd5c';
++    for (let i = 0; i < 8; i++) {
++      const y = 70 + i * (H - 140) / 7;
++      ctx.save(); ctx.translate(W / 2, y); ctx.rotate(Math.PI / 4); ctx.fillRect(-11, -11, 22, 22); ctx.restore();
++    }
++  });
++  const stoneRug = mk(512, 512, (ctx, W) => {
++    ctx.fillStyle = '#27211d'; ctx.fillRect(0, 0, W, W);
++    ctx.strokeStyle = '#b98a3a'; ctx.lineWidth = 18; ctx.beginPath(); ctx.arc(W / 2, W / 2, 208, 0, Math.PI * 2); ctx.stroke();
++    ctx.strokeStyle = '#e0b45a'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(W / 2, W / 2, 176, 0, Math.PI * 2); ctx.stroke();
++    ctx.fillStyle = '#c49a4a';
++    for (let i = 0; i < 16; i++) {
++      const a = i * Math.PI / 8;
++      ctx.save(); ctx.translate(W / 2, W / 2); ctx.rotate(a);
++      ctx.beginPath(); ctx.moveTo(0, -160); ctx.lineTo(22, -40); ctx.lineTo(-22, -40); ctx.closePath(); ctx.fill();
++      if (i % 2 === 0) { ctx.beginPath(); ctx.moveTo(0, -250); ctx.lineTo(18, -196); ctx.lineTo(-18, -196); ctx.closePath(); ctx.fill(); }
++      ctx.restore();
++    }
++    ctx.fillStyle = '#1b2a4a'; ctx.beginPath(); ctx.arc(W / 2, W / 2, 66, 0, Math.PI * 2); ctx.fill();
++    ctx.strokeStyle = '#f0c66a'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(W / 2, W / 2, 66, 0, Math.PI * 2); ctx.stroke();
++    ctx.fillStyle = '#f0c66a'; ctx.beginPath(); ctx.arc(W / 2, W / 2, 26, 0, Math.PI * 2); ctx.fill();
++  });
++  const banner = (bg, trim) => mk(128, 256, (ctx, W, H) => {
++    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
++    ctx.strokeStyle = trim; ctx.lineWidth = 8; ctx.strokeRect(8, 8, W - 16, H - 16);
++    ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 3; ctx.strokeRect(22, 22, W - 44, H - 44);
++    // couronne et épée
++    ctx.fillStyle = '#f0c66a';
+ }
+ 
+ export function buildDungeon(rooms, grid, M) {
