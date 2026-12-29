@@ -1,0 +1,30 @@
+--- a/index.html
++++ b/index.html
+@@ -26,6 +26,7 @@
+     <div class="hud-top">
+       <button id="btn-mode" class="hud-btn primary" type="button">✏️ Éditeur</button>
+       <div class="hud-spacer"></div>
++      <button id="btn-mute" class="hud-btn icon-btn" type="button" aria-label="Couper le son" title="Couper le son">🔊</button>
+       <button id="btn-quality" class="hud-btn" type="button">✨ Qualité</button>
+       <button id="btn-help" class="hud-btn" type="button" aria-label="Aide">?</button>
+     </div>
+@@ -86,8 +87,8 @@
+     <div id="ed-bar">
+       <span id="ed-status">Sauvegarde automatique sur ce téléphone</span>
+       <div class="ed-bar-btns">
+-        <button id="btn-undo" type="button">↶ Annuler</button>
+-        <button id="btn-redo" type="button">↷ Rétablir</button>
++        <button id="btn-undo" type="button" title="Annuler (40 annulations max)">↶ Annuler</button>
++        <button id="btn-redo" type="button" title="Rétablir (40 annulations max)">↷ Rétablir</button>
+         <button id="btn-copy" type="button">📋 Copier</button>
+         <button id="btn-paste" type="button">📌 Coller</button>
+         <button id="btn-random" type="button">🎲 Aléatoire</button>
+@@ -100,7 +101,7 @@
+         <button id="btn-share" type="button">📤 Partager</button>
+         <button id="btn-import" type="button">📥 Importer</button>
+         <button id="btn-save" type="button">💾 Sauvegarder</button>
+-        <button id="btn-reset" type="button">↺ Réinitialiser</button>
++        <button id="btn-reset" type="button" title="Remet le donjon choisi comme au départ (demande confirmation)">↺ Réinitialiser</button>
+       </div>
+     </div>
+   </div>

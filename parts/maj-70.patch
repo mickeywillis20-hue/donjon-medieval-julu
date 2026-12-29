@@ -1,0 +1,21 @@
+--- a/index.html
++++ b/index.html
+@@ -120,14 +120,15 @@
+         <li><b>Joystick</b> : pose le pouce n'importe où sur la moitié gauche de l'écran, le joystick vient sous le doigt. Pousse pour marcher et pousser les caisses.</li>
+         <li><b>Caméra</b> : glisse un doigt sur la moitié droite, à côté du bouton ⚔️, même pendant que tu marches. Deux doigts à droite : zoomer.</li>
+         <li><b>Bouton ⚔️</b> en bas à droite : garde le doigt posé pour enchaîner les coups. Le chevalier vise le monstre le plus proche. Le bouton s'allume quand un coup touche.</li>
+-        <li><b>Murs transparents</b> : quand un mur cache le chevalier, il devient transparent.</li>
++        <li><b>Murs transparents</b> : quand un mur cache le chevalier, il s'efface en douceur puis revient sans clignoter.</li>
+         <li>🚪 <b>Portes</b> : les portes à deux battants sont fermées au repos. Elles s'ouvrent toutes seules quand le chevalier approche, puis se referment derrière lui.</li>
+-        <li>🧭 <b>Tutoriel</b> : les premières fois, un petit guide en haut à gauche te dit quoi faire. Tu peux le passer avec « Passer le tutoriel ».</li>
++        <li>🧭 <b>Tutoriel</b> : les premières fois, un petit guide en haut à gauche te dit quoi faire. Il s'arrête définitivement après ta première sortie du donjon. Tu peux le passer avec « Passer le tutoriel ».</li>
+         <li>🛡️ Bouclier : réduit les dégâts des monstres. 🧪 Potion : rend 35 points de vie. 🗡️ Une lame dorée se cache dans un coffre : dégâts doublés.</li>
+         <li>💀 Le squelette se relève une fois. 🏹 L'archer squelette tire de loin. 👺 Le gardien gobelin lâche une clé en tombant.</li>
+         <li>Sur ordinateur : clavier ZQSD / WASD ou flèches, Espace pour attaquer, souris pour la caméra. Une manette marche aussi (stick gauche, bouton A ou gâchette droite).</li>
+         <li>La petite carte en haut à droite montre les salles, les portes (traits dorés), les coffres fermés (carrés dorés), le chevalier (point jaune avec sa direction), la sortie (cercle bleu) et les monstres (carrés rouges, le boss est plus grand). Un trait jaune pointillé mène vers l'objectif. En pause, touche l'écran pour continuer ta partie.</li>
+-        <li>👑 Pendant le combat contre le gardien du trône, sa barre de vie s'affiche en haut. Quand il a moins de la moitié de sa vie, il frappe plus vite et projette une onde de choc : éloigne-toi quand il frappe le sol !</li>
++        <li>👑 Pendant le combat contre le gardien du trône, sa barre de vie s'affiche en haut. Quand il a moins de la moitié de sa vie, il frappe plus vite et projette une onde de choc : un cercle rouge au sol montre la zone dangereuse, éloigne-toi avant qu'il frappe le sol !</li>
++        <li>🛡️ Après un coup reçu, une bulle bleue autour du chevalier montre qu'il est protégé un court instant.</li>
+         <li>🔑 Clés : elles ouvrent les coffres 🧰. 💰 Or : ramasse-le. 🌿 Herbes : +12 vie.</li>
+         <li>⚔️ Piques et 🪨 dalles qui tombent : fais attention à tes pieds !</li>
+         <li>👑 Bats le gardien du trône, puis rejoins le portail de sortie 🌀.</li>

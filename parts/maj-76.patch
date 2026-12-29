@@ -1,0 +1,31 @@
+--- a/js/character.js
++++ b/js/character.js
+@@ -36,6 +36,6 @@
+-  // bras
+-  const armGeo = () => new THREE.CapsuleGeometry(0.11, 0.52, 4, 8);
+-  const armL = new THREE.Group(); armL.position.set(-0.46, 1.78, 0); rig.add(armL);
+-  const armR = new THREE.Group(); armR.position.set(0.46, 1.78, 0); rig.add(armR);
+-  add(armL, armGeo(), M.steel, 0, -0.36, 0); add(armL, new THREE.SphereGeometry(0.11, 8, 6), M.chrome, 0, -0.68, 0.02);
+-  add(armR, armGeo(), M.steel, 0, -0.36, 0); add(armR, new THREE.SphereGeometry(0.11, 8, 6), M.chrome, 0, -0.68, 0.02);
++  // ---------- Épaulières imposantes ----------
++  for (const s of [-1, 1]) {
++    add(rig, new THREE.SphereGeometry(0.33, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), M.chrome, s * 0.45, 1.87, 0, 0, 0, s * -0.25, 1.08, 0.88, 1);
++    add(rig, new THREE.TorusGeometry(0.3, 0.045, 6, 16), M.gold, s * 0.45, 1.78, 0, Math.PI / 2, 0, s * -0.25, 1.05, 1, 0.9);
++    add(rig, new THREE.ConeGeometry(0.055, 0.22, 6), M.gold, s * 0.58, 2.12, 0.02, 0, 0, s * -0.45);
++  }
+@@ -43,5 +43,10 @@
+-  // tête + heaume chrome
+-  add(rig, new THREE.SphereGeometry(0.22, 14, 10), M.skin, 0, 2.12, 0);
+-  add(rig, new THREE.SphereGeometry(0.27, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), M.chrome, 0, 2.16, 0);
+-  add(rig, new THREE.BoxGeometry(0.36, 0.07, 0.1), M.darkMetal, 0, 2.14, 0.24);
+-  add(rig, new THREE.ConeGeometry(0.07, 0.3, 6), M.gold, 0, 2.44, -0.02);
++  // ---------- Bras et gantelets ----------
++  const armGeo = () => new THREE.CapsuleGeometry(0.115, 0.5, 4, 10);
++  const armL = new THREE.Group(); armL.position.set(-0.5, 1.78, 0); rig.add(armL);
++  const armR = new THREE.Group(); armR.position.set(0.5, 1.78, 0); rig.add(armR);
++  for (const arm of [armL, armR]) {
++    add(arm, armGeo(), M.steel, 0, -0.34, 0);
++    add(arm, new THREE.SphereGeometry(0.125, 10, 8), M.gold, 0, -0.5, 0.01, 0, 0, 0, 1, 0.8, 1); // coude
++    add(arm, new THREE.CylinderGeometry(0.11, 0.13, 0.24, 10), M.chrome, 0, -0.66, 0.02);
++    add(arm, new THREE.SphereGeometry(0.125, 10, 8), M.darkMetal, 0, -0.8, 0.03); // gantelet
++  }

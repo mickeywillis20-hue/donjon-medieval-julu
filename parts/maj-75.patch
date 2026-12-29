@@ -1,0 +1,43 @@
+--- a/js/character.js
++++ b/js/character.js
+@@ -1 +1 @@
+-// Le chevalier de Julu : armure chrome, cape, épée. Repris du jeu Dynamic Dungeon Editor.
++// Le chevalier de Julu : armure chromée, tabard bleu, cape rouge, écu et épée dorée.
+@@ -10,7 +10,12 @@
+-  // jambes
+-  const legGeo = () => new THREE.CapsuleGeometry(0.16, 0.62, 4, 8);
+-  const bootGeo = () => new THREE.BoxGeometry(0.26, 0.2, 0.42);
+-  const legL = new THREE.Group(); legL.position.set(-0.2, 0.92, 0); rig.add(legL);
+-  const legR = new THREE.Group(); legR.position.set(0.2, 0.92, 0); rig.add(legR);
+-  add(legL, legGeo(), M.steel, 0, -0.38, 0); add(legL, bootGeo(), M.darkMetal, 0, -0.82, 0.07);
+-  add(legR, legGeo(), M.steel, 0, -0.38, 0); add(legR, bootGeo(), M.darkMetal, 0, -0.82, 0.07);
++  // ---------- Jambes : cuissots, genouillères dorées, grèves et bottes ----------
++  const legGeo = () => new THREE.CapsuleGeometry(0.17, 0.58, 4, 10);
++  const bootGeo = () => new THREE.BoxGeometry(0.28, 0.22, 0.46);
++  const legL = new THREE.Group(); legL.position.set(-0.21, 0.94, 0); rig.add(legL);
++  const legR = new THREE.Group(); legR.position.set(0.21, 0.94, 0); rig.add(legR);
++  for (const leg of [legL, legR]) {
++    add(leg, legGeo(), M.steel, 0, -0.36, 0);
++    add(leg, new THREE.SphereGeometry(0.15, 10, 8), M.gold, 0, -0.52, 0.1, 0, 0, 0, 1, 0.8, 1); // genouillère
++    add(leg, new THREE.CylinderGeometry(0.16, 0.18, 0.3, 10), M.chrome, 0, -0.68, 0.01);
++    add(leg, bootGeo(), M.darkMetal, 0, -0.83, 0.08);
++    add(leg, new THREE.BoxGeometry(0.3, 0.07, 0.16), M.gold, 0, -0.87, 0.27); // pointe dorée
++  }
+@@ -18,5 +23,12 @@
+-  // torse en armure chrome
+-  add(rig, new THREE.CapsuleGeometry(0.32, 0.5, 4, 10), M.chrome, 0, 1.52, 0, 0, 0, 0, 1.05, 1, 0.8);
+-  add(rig, new THREE.CylinderGeometry(0.34, 0.38, 0.22, 10), M.steel, 0, 1.02, 0, 0, 0, 0, 1, 1, 0.82);
+-  add(rig, new THREE.SphereGeometry(0.3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.chrome, -0.4, 1.82, 0, 0, 0, 0.25, 1, 0.85, 1);
+-  add(rig, new THREE.SphereGeometry(0.3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.chrome, 0.4, 1.82, 0, 0, 0, -0.25, 1, 0.85, 1);
++  // ---------- Torse : cuirasse, plastron, ceinture et tabard ----------
++  add(rig, new THREE.CapsuleGeometry(0.32, 0.46, 5, 12), M.chrome, 0, 1.53, 0, 0, 0, 0, 1.06, 1, 0.82);
++  add(rig, new THREE.BoxGeometry(0.46, 0.36, 0.1), M.steel, 0, 1.62, 0.25); // plastron
++  add(rig, new THREE.OctahedronGeometry(0.11, 0), M.gold, 0, 1.66, 0.32); // écu doré sur le plastron
++  add(rig, new THREE.CylinderGeometry(0.35, 0.39, 0.2, 12), M.steel, 0, 1.05, 0, 0, 0, 0, 1, 1, 0.84);
++  add(rig, new THREE.CylinderGeometry(0.37, 0.37, 0.1, 12), M.woodDark, 0, 1.11, 0, 0, 0, 0, 1, 1, 0.86); // ceinture
++  add(rig, new THREE.BoxGeometry(0.16, 0.14, 0.06), M.gold, 0, 1.11, 0.32); // boucle
++  // tabard bleu devant (avec liseré doré)
++  add(rig, new THREE.BoxGeometry(0.34, 0.62, 0.04), M.clothBlue, 0, 0.94, 0.3, -0.06, 0, 0);
++  add(rig, new THREE.BoxGeometry(0.38, 0.05, 0.05), M.gold, 0, 1.25, 0.31, -0.06, 0, 0);
++  add(rig, new THREE.BoxGeometry(0.05, 0.52, 0.05), M.gold, -0.17, 0.95, 0.315, -0.06, 0, 0);
++  add(rig, new THREE.BoxGeometry(0.05, 0.52, 0.05), M.gold, 0.17, 0.95, 0.315, -0.06, 0, 0);

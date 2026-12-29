@@ -1,0 +1,12 @@
+--- a/index.html
++++ b/index.html
+@@ -218,6 +218,9 @@
+       <h2>💾 Sauvegardes de partie</h2>
+       <p class="help-note">Trois emplacements pour garder plusieurs essais. La sauvegarde automatique utilise l'emplacement chargé ou sauvegardé en dernier.</p>
+       <div id="slot-list"></div>
++      <h2>🏆 Records par donjon</h2>
++      <p class="help-note">Gardés sur ce téléphone : victoires, meilleur temps et or total ramassé.</p>
++      <div id="record-list"></div>
+       <h2>⚒️ Améliorations du chevalier</h2>
+       <p class="help-note">L'or ramassé pendant une partie est mis en banque à la fin. Dépense-le ici : les améliorations servent aux prochaines parties. <b id="meta-info"></b></p>
+       <button id="up-sword" class="wide-btn" type="button">🗡️ Épée</button>

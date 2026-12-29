@@ -1,0 +1,31 @@
+--- a/index.html
++++ b/index.html
+@@ -140,9 +140,9 @@
+         <li><b>Onglets du bas</b> : Salles, Décor, Pièges, Monstres, Trésors. Touche un élément pour le poser.</li>
+         <li><b>Salles</b> : touche une salle (grande salle, couloir, escalier, pont, salle au trésor, salle du trône, cachot, lagune, entrée), puis touche la carte pour la poser. Les murs et les portes se construisent tout seuls autour.</li>
+         <li><b>Glisse une salle ou un élément</b> au doigt pour le déplacer sans le supprimer. Les curseurs règlent <b>Rotation</b>, <b>Hauteur</b> et <b>Échelle</b>.</li>
+-        <li><b>↶ Annuler / ↷ Rétablir</b> (ou Ctrl+Z / Ctrl+Y) : reviens en arrière après une erreur. <b>📋 Copier / 📌 Coller</b> : duplique l'élément choisi. <b>🎲 Aléatoire</b> : crée un donjon surprise jouable.</li>
++        <li><b>↶ Annuler / ↷ Rétablir</b> (ou Ctrl+Z / Ctrl+Y) : reviens en arrière après une erreur (40 annulations max, le compteur est dans le bouton). <b>📋 Copier / 📌 Coller</b> : duplique l'élément choisi. <b>🎲 Aléatoire</b> : crée un donjon surprise jouable.</li>
+         <li>🗑️ supprime l'élément choisi. Glisse le fond pour tourner la caméra, pince à deux doigts pour zoomer.</li>
+-        <li>Tout est <b>sauvegardé tout seul</b> sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde, <b>↺ Réinitialiser</b> remet le donjon choisi comme au départ.</li>
++        <li>Tout est <b>sauvegardé tout seul</b> sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde, <b>↺ Réinitialiser</b> remet le donjon choisi comme au départ après une confirmation.</li>
+         <li><b>🗺️ Quatre donjons</b> : Départ, Château, Caverne et Défi. Change de donjon dans la liste en bas de l'éditeur : chaque donjon garde sa carte.</li>
+         <li><b>📤 Partager</b> copie un code texte de ta carte. <b>📥 Importer</b> remet une carte à partir d'un code reçu. Aucun compte, aucun serveur.</li>
+         <li>En mode jeu, tout ce que tu as construit compte vraiment : murs, pièges, monstres, coffres et sortie.</li>
+@@ -202,7 +202,15 @@
+         <input id="t-btn-size" type="range" min="80" max="140" step="5" value="100" aria-label="Taille du bouton attaque">
+         <span id="v-btn-size" class="sl-val">100 %</span>
+       </label>
+-      <label class="fx-row"><input type="checkbox" id="chk-calm"><span><b>Mode sans clignotement</b><em>coupe les animations du bouton et les flammes qui tremblent</em></span></label>
++      <label class="fx-row"><input type="checkbox" id="chk-calm"><span><b>Mode sans clignotement</b><em>coupe les animations du bouton, les flammes qui tremblent et les pulsations du bouclier et du cercle du boss</em></span></label>
++      <h2>♿ Accessibilité</h2>
++      <p class="help-note">Pour lire plus facilement et mieux voir les murs.</p>
++      <label class="slider-row touch-row">
++        <span class="sl-label">Texte</span>
++        <input id="t-text-size" type="range" min="85" max="130" step="5" value="100" aria-label="Taille du texte">
++        <span id="v-text-size" class="sl-val">100 %</span>
++      </label>
++      <label class="fx-row"><input type="checkbox" id="chk-contrast"><span><b>Murs en contraste élevé</b><em>éclaircit les murs de pierre pour mieux les distinguer du sol et des monstres</em></span></label>
+       <h2>🔊 Sons et musique</h2>
+       <label class="slider-row"><span class="sl-label">Volume</span><input id="t-volume" type="range" min="0" max="100" step="5" value="60" aria-label="Volume des sons"><span id="v-volume" class="sl-val">60 %</span></label>
+       <label class="fx-row"><input type="checkbox" id="chk-sound"><span><b>Sons</b><em>épée, pas, pièges, monstres, trésors</em></span></label>
