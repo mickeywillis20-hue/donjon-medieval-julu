@@ -1,0 +1,621 @@
+    else msg = '🌀 La sortie est ouverte : rejoins le portail bleu !';
+    ui.hint.textContent = msg;
+  }
+}
+
+// ------------------------------------------------------------------ Anneau de sélection (éditeur)
+function buildSelectionRing() {
+  const g = new THREE.RingGeometry(0.84, 1.0, 48);
+  g.rotateX(-Math.PI / 2);
+  const m = new THREE.MeshBasicMaterial({ color: 0xb6ff6b, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
+  selectionRing = new THREE.Mesh(g, m);
+  selectionRing.visible = false;
+  selectionRing.renderOrder = 5;
+  scene.add(selectionRing);
+}
+function updateSelectionRing() {
+  if (!selectionRing) return;
+  const entry = items.find(e => e.id === selectedId);
+  if (!entry || mode !== 'editor') { selectionRing.visible = false; return; }
+  selectionRing.visible = true;
+  if (entry.kind === 'room') {
+    const fp = footprint(entry), p = cellToWorld(entry.cx, entry.cz);
+    const r = Math.max(fp.w, fp.d) * TILE * 0.5 + 0.5;
+    selectionRing.position.set(p.x, 0.15, p.z); selectionRing.scale.set(r, r, r);
+  } else {
+    const r = ((ITEM_TYPES[entry.type] ? ITEM_TYPES[entry.type].radius : 1) + 0.35) * entry.scale;
+    selectionRing.position.set(entry.x, entry.y + 0.16, entry.z); selectionRing.scale.set(r, r, r);
+  }
+}
+
+// ------------------------------------------------------------------ Caméra et soleil
+const _camTarget = new THREE.Vector3(), _camDesired = new THREE.Vector3();
+function updateCamera(dt) {
+  const st = cameraState;
+  if (mode === 'play') {
+    const cs = charState;
+    const cy = st.yaw;
+    const rX = Math.cos(cy), rZ = -Math.sin(cy);
+    _camTarget.set(cs.pos.x + rX * 0.55, 2.0, cs.pos.z + rZ * 0.55);
+    const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    _camDesired.set(_camTarget.x + Math.sin(cy) * cp * st.dist, _camTarget.y + sp * st.dist, _camTarget.z + Math.cos(cy) * cp * st.dist);
+    if (_camDesired.y < 1.15) _camDesired.y = 1.15;
+    st.pos.lerp(_camDesired, Math.min(1, 9 * dt));
+    st.target.lerp(_camTarget, Math.min(1, 12 * dt));
+    camera.position.copy(st.pos);
+    camera.lookAt(st.target.x - rX * 0.05, st.target.y - 0.1, st.target.z - rZ * 0.05);
+    st.focus.set(cs.pos.x, 0, cs.pos.z);
+  } else {
+    // caméra libre autour de l'élément sélectionné (ou du dernier point touché)
+    const entry = items.find(e => e.id === selectedId);
+    let tx, ty, tz;
+    if (entry) {
+      if (entry.kind === 'room') { const p = cellToWorld(entry.cx, entry.cz); tx = p.x; tz = p.z; ty = 0.5; }
+      else { tx = entry.x; ty = entry.y + 1.4 * entry.scale; tz = entry.z; }
+    } else { tx = st.focus.x; ty = 1.4; tz = st.focus.z; }
+    _camTarget.set(tx, ty, tz);
+    st.target.lerp(_camTarget, Math.min(1, 8 * dt));
+    const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    const dist = st.dist * 1.35 + (entry && entry.kind !== 'room' ? (ITEM_TYPES[entry.type] ? ITEM_TYPES[entry.type].radius : 1) * entry.scale * 1.4 : (entry ? 4 : 0));
+    _camDesired.set(st.target.x + Math.sin(st.yaw) * cp * dist, st.target.y + sp * dist + 0.8, st.target.z + Math.cos(st.yaw) * cp * dist);
+    if (_camDesired.y < 1.2) _camDesired.y = 1.2;
+    st.pos.lerp(_camDesired, Math.min(1, 10 * dt));
+    camera.position.copy(st.pos);
+    st.focus.x = lerp(st.focus.x, st.target.x, Math.min(1, 8 * dt));
+    st.focus.z = lerp(st.focus.z, st.target.z, Math.min(1, 8 * dt));
+    camera.lookAt(st.target.x, st.target.y - st.dist * 0.18, st.target.z);
+  }
+}
+
+function updateSun() {
+  const focus = mode === 'play' ? charState.pos : cameraState.target;
+  sunLight.position.set(focus.x + SUN_DIR.x * 120, focus.y + SUN_DIR.y * 120 + 4, focus.z + SUN_DIR.z * 120);
+  sunLight.target.position.set(focus.x, focus.y, focus.z);
+  sunLight.target.updateMatrixWorld();
+  skyDome.position.copy(camera.position);
+}
+
+// ------------------------------------------------------------------ Boucle de rendu
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, clock.getDelta());
+  elapsed += dt;
+  if (mode === 'play') updateGame(dt);
+  updateCreatures(dt);
+  updatePropsAnim(dt);
+  updateBeams(dt);
+  updateParticles(dt);
+  updateSelectionRing();
+  updateCamera(dt);
+  updateSun();
+  if (waterMat) waterMat.uniforms.time.value = elapsed;
+  renderReflection();
+  if (postActive()) renderPost();
+  else {
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+  }
+}
+// ================================================================== 8. ÉDITEUR : sélection, glisser, curseurs
+function itemFromObject(obj) {
+  let o = obj;
+  while (o) { if (o.userData && o.userData.entry) return o.userData.entry; o = o.parent; }
+  return null;
+}
+function screenRay(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera({ x: nx, y: ny }, camera);
+}
+function pickItem(clientX, clientY) {
+  screenRay(clientX, clientY);
+  const groups = items.filter(e => e.kind === 'item' && e.group && e.group.visible).map(e => e.group);
+  const hits = raycaster.intersectObjects(groups, true);
+  for (const h of hits) {
+    const e = itemFromObject(h.object);
+    if (e) return { entry: e, point: h.point };
+  }
+  return null;
+}
+function pickGround(clientX, clientY) {
+  screenRay(clientX, clientY);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const pt = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(plane, pt)) return null;
+  return pt;
+}
+// Cherche la salle dont le sol est touché
+function pickRoom(clientX, clientY) {
+  const pt = pickGround(clientX, clientY);
+  if (!pt || !grid) return null;
+  const cell = worldToCell(pt.x, pt.z);
+  if (cell.c < 0 || cell.r < 0 || cell.c >= GRID || cell.r >= GRID) return null;
+  const id = grid.roomAt[cell.r * GRID + cell.c];
+  if (!id) return null;
+  const entry = grid.roomEntries[id];
+  if (!entry) return null;
+  return { entry, point: pt };
+}
+
+function selectItem(id) {
+  selectedId = id;
+  const entry = items.find(e => e.id === id);
+  if (ui.selPanel) {
+    if (entry) {
+      ui.selPanel.classList.remove('hidden');
+      const info = entry.kind === 'room' ? ROOM_TYPES[entry.type] : ITEM_TYPES[entry.type];
+      ui.selName.textContent = info.emoji + ' ' + info.label;
+      const isRoom = entry.kind === 'room';
+      ui.sHeight.disabled = isRoom;
+      ui.sScale.disabled = isRoom;
+      syncPanelFromEntry(entry);
+    } else ui.selPanel.classList.add('hidden');
+  }
+  updateSelectionRing();
+}
+
+function syncPanelFromEntry(entry) {
+  if (!entry) return;
+  let deg = Math.round((entry.rotY || 0) * 180 / Math.PI);
+  deg = ((deg + 180) % 360 + 360) % 360 - 180;
+  ui.sRot.value = deg; ui.vRot.textContent = deg + '°';
+  const y = entry.kind === 'room' ? 0 : entry.y;
+  ui.sHeight.value = Math.round(y * 10); ui.vHeight.textContent = y.toFixed(1) + ' m';
+  const sc = entry.kind === 'room' ? 1 : entry.scale;
+  ui.sScale.value = Math.round(sc * 100); ui.vScale.textContent = '×' + sc.toFixed(2);
+}
+
+function applyPanelToEntry() {
+  const entry = items.find(e => e.id === selectedId);
+  if (!entry) return;
+  if (entry.kind === 'room') {
+    // Pour une salle, la rotation à 90° échange largeur et profondeur : on vérifie que ça reste possible.
+    const rotY = (+ui.sRot.value) * Math.PI / 180;
+    const test = { type: entry.type, cx: entry.cx, cz: entry.cz, rotY };
+    if (!canPlaceRoom(grid, test, entry)) { toast('Impossible de tourner ici : la pièce dépasserait.'); syncPanelFromEntry(entry); return; }
+    entry.rotY = rotY;
+    rebuildDungeon(); updateSelectionRing(); syncPanelFromEntry(entry); autosave();
+    return;
+  }
+  entry.rotY = (+ui.sRot.value) * Math.PI / 180;
+  entry.y = (+ui.sHeight.value) / 10;
+  entry.scale = clamp((+ui.sScale.value) / 100, 0.3, 4);
+  applyTransform(entry);
+  ui.vRot.textContent = Math.round(entry.rotY * 180 / Math.PI) + '°';
+  ui.vHeight.textContent = entry.y.toFixed(1) + ' m';
+  ui.vScale.textContent = '×' + entry.scale.toFixed(2);
+  updateSelectionRing();
+  autosave();
+}
+
+// Ajoute un élément (mur, piège, monstre, trésor…) au centre de la case visée par la caméra
+function addNewItem(type) {
+  if (mode !== 'editor') setMode('editor');
+  activeRoomType = null;
+  const st = cameraState;
+  const baseX = st.focus.x - Math.sin(st.yaw) * 4.5, baseZ = st.focus.z - Math.cos(st.yaw) * 4.5;
+  const cell = worldToCell(baseX, baseZ);
+  cell.c = clamp(cell.c, 0, GRID - 1); cell.r = clamp(cell.r, 0, GRID - 1);
+  const p = cellToWorld(cell.c, cell.r);
+  const fixed = ['mur', 'sol', 'vitrail', 'portrait', 'tapisserie', 'colonne', 'sortie'];
+  const jitter = fixed.indexOf(type) >= 0 ? 0 : 1.0;
+  const x = p.x + (Math.random() - 0.5) * jitter, z = p.z + (Math.random() - 0.5) * jitter;
+  const entry = addItem(type, x, z, DEFAULT_Y[type] || 0, 0, 1);
+  if (entry) {
+    selectItem(entry.id);
+    cameraState.focus.set(entry.x, 0, entry.z);
+    toast(ITEM_TYPES[type].emoji + ' ' + ITEM_TYPES[type].label + ' posé. Glisse-le où tu veux.');
+    saveNow();
+  }
+}
+
+// Pose une salle sur la grille, à la case touchée (les murs et les portes suivent tout seuls)
+function placeRoomAt(cell) {
+  if (!activeRoomType) return;
+  const type = activeRoomType;
+  const room = { type, cx: cell.c, cz: cell.r, rotY: 0 };
+  if (!canPlaceRoom(grid, room, null)) { toast('Pas de place ici : touche une zone libre de la carte.'); return; }
+  const entry = addRoomEntry(type, cell.c, cell.r, 0, 1, null, false);
+  activeRoomType = null;
+  renderPalette();
+  selectItem(entry.id);
+  toast(ROOM_TYPES[type].emoji + ' ' + ROOM_TYPES[type].label + ' posée. Les murs et les portes s’ajustent tout seuls.');
+  ui.hint.textContent = EDIT_HINT;
+  saveNow();
+}
+
+function deleteSelected() {
+  const entry = items.find(e => e.id === selectedId);
+  if (!entry) return;
+  removeEntry(entry);
+  selectedId = null;
+  selectItem(null);
+  toast('Élément supprimé.');
+  saveNow();
+}
+
+function resetMap() {
+  if (!confirm('Remettre le donjon de départ ? Ta carte actuelle sera effacée.')) return;
+  for (const e of items) { dropBeams(e); if (e.group) scene.remove(e.group); }
+  items = [];
+  selectedId = null;
+  itemSeq = 1;
+  loadData(defaultMap());
+  saveNow();
+  selectItem(null);
+  if (mode === 'play') resetRun();
+  else {
+    const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
+    if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); charState.pos.set(p.x, 0, p.z); }
+  }
+  toast('Donjon de départ restauré.');
+}
+
+// ------------------------------------------------------------------ Mode jeu / éditeur
+function setMode(m) {
+  mode = m;
+  document.body.classList.toggle('mode-editor', m === 'editor');
+  ui.btnMode.textContent = m === 'editor' ? '🎮 Jouer' : '✏️ Éditeur';
+  ui.btnMode.classList.toggle('editing', m === 'editor');
+  activeRoomType = null;
+  attackHeld = false;
+  if (m === 'editor') {
+    runActive = false;
+    renderPalette();
+    const room = items.find(e => e.kind === 'room' && e.type === 'entree') || items.find(e => e.kind === 'room');
+    if (room) { const p = cellToWorld(room.cx, room.cz); cameraState.focus.set(p.x, 0, p.z); }
+    else cameraState.focus.set(0, 0, 0);
+    cameraState.pitch = 0.9; cameraState.dist = 12;
+    character.rotation.z = 0;
+    ui.hint.textContent = EDIT_HINT;
+    selectItem(null);
+  } else {
+    selectItem(null);
+    replenishRun();
+  }
+  accum.reset = true;
+}
+
+// ================================================================== 9. INTERFACE
+let toastTimer = null;
+function toast(msg) {
+  if (!ui.toast) return;
+  ui.toast.textContent = msg;
+  ui.toast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2600);
+}
+
+function fillFxList() {
+  ui.effectsList.innerHTML = FX_META.map(([key, label, desc]) =>
+    '<li id="fx-help-' + key + '"><b>' + label + '</b><span>' + desc + '</span><span class="fx-state" id="fx-state-' + key + '">—</span></li>').join('');
+}
+function updateFxIndicators() {
+  for (const [key] of FX_META) {
+    const st = document.getElementById('fx-state-' + key);
+    if (st) { st.textContent = FX[key] ? '● actif' : '○ coupé'; st.className = 'fx-state' + (FX[key] ? ' on' : ''); }
+    const cb = ui.fxList ? ui.fxList.querySelector('input[data-fx="' + key + '"]') : null;
+    if (cb) cb.checked = !!FX[key];
+  }
+}
+function buildFxList() {
+  if (!ui.fxList) return;
+  ui.fxList.innerHTML = FX_META.map(([key, label, desc]) =>
+    '<label class="fx-row"><input type="checkbox" data-fx="' + key + '"><span><b>' + label + '</b><em>' + desc + '</em></span></label>').join('');
+}
+
+// Palette tactile : onglets (Salles, Décor, Pièges, Monstres, Trésors) + boutons d'éléments
+function buildPalette() {
+  ui.paletteTabs.innerHTML = '';
+  for (const grp of PALETTE_GROUPS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab-btn'; b.dataset.cat = grp.id;
+    b.innerHTML = grp.emoji + ' ' + grp.label;
+    b.addEventListener('click', () => { paletteCat = grp.id; activeRoomType = null; renderPalette(); });
+    ui.paletteTabs.appendChild(b);
+  }
+  renderPalette();
+}
+function renderPalette() {
+  if (!ui.palette) return;
+  for (const b of ui.paletteTabs.querySelectorAll('.tab-btn')) b.classList.toggle('active', b.dataset.cat === paletteCat);
+  let entries;
+  if (paletteCat === 'salles') entries = Object.entries(ROOM_TYPES).map(([type, info]) => ({ type, label: info.label, emoji: info.emoji, room: true }));
+  else entries = Object.entries(ITEM_TYPES).filter(([, info]) => info.cat === paletteCat).map(([type, info]) => ({ type, label: info.label, emoji: info.emoji }));
+  ui.palette.innerHTML = '';
+  for (const info of entries) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pal-btn';
+    if (info.room && activeRoomType === info.type) b.classList.add('active');
+    b.innerHTML = '<span class="pal-emoji">' + info.emoji + '</span><span>' + info.label + '</span>';
+    b.addEventListener('click', () => onPaletteClick(info));
+    ui.palette.appendChild(b);
+  }
+}
+function onPaletteClick(info) {
+  if (mode !== 'editor') setMode('editor');
+  if (info.room) {
+    activeRoomType = activeRoomType === info.type ? null : info.type;
+    renderPalette();
+    selectItem(null);
+    ui.hint.textContent = activeRoomType ? 'Touche la carte pour poser : ' + info.emoji + ' ' + info.label : EDIT_HINT;
+    toast(activeRoomType ? 'Touche une case libre pour poser la salle.' : 'Placement annulé.');
+  } else {
+    activeRoomType = null;
+    renderPalette();
+    addNewItem(info.type);
+  }
+}
+
+function bindUI() {
+  buildFxList();
+  ui.btnMode.addEventListener('click', () => setMode(mode === 'play' ? 'editor' : 'play'));
+
+  // Qualité et menu des 12 effets
+  ui.selQuality.addEventListener('change', () => {
+    qualityMode = ui.selQuality.value;
+    Q = QUALITIES[qualityMode === 'auto' ? detectQuality() : qualityMode];
+    FX = Object.assign({}, Q.fx);
+    saveSettings();
+    applyQuality(false);
+    toast('Qualité : ' + (qualityMode === 'auto' ? 'Auto → ' : '') + Q.label);
+  });
+  ui.btnQuality.addEventListener('click', () => { ui.qualityPanel.classList.toggle('hidden'); if (!ui.qualityPanel.classList.contains('hidden')) updateFxIndicators(); });
+  ui.fxClose.addEventListener('click', () => ui.qualityPanel.classList.add('hidden'));
+  ui.qualityPanel.addEventListener('click', (e) => { if (e.target === ui.qualityPanel) ui.qualityPanel.classList.add('hidden'); });
+  ui.fxList.addEventListener('change', (e) => {
+    const key = e.target && e.target.dataset ? e.target.dataset.fx : null;
+    if (!key || !(key in FX)) return;
+    FX[key] = !!e.target.checked;
+    if (key === 'noise' && terrainMesh) buildTerrain(FX.noise ? Q.terrainSeg : 2);
+    applyFX();
+    saveSettings();
+    toast((FX[key] ? 'Effet activé : ' : 'Effet coupé : ') + FX_META.find(m => m[0] === key)[1]);
+  });
+  ui.fxReset.addEventListener('click', () => {
+    FX = Object.assign({}, Q.fx);
+    if (terrainMesh) buildTerrain(FX.noise ? Q.terrainSeg : 2);
+    applyFX(); saveSettings();
+    toast('Les 12 effets reprennent les réglages de la qualité ' + Q.label + '.');
+  });
+
+  // Aide
+  ui.btnHelp.addEventListener('click', () => ui.help.classList.toggle('hidden'));
+  ui.helpClose.addEventListener('click', () => ui.help.classList.add('hidden'));
+  ui.help.addEventListener('click', (e) => { if (e.target === ui.help) ui.help.classList.add('hidden'); });
+
+  // Panneau de l'éditeur
+  ui.btnDel.addEventListener('click', deleteSelected);
+  ui.btnDesel.addEventListener('click', () => selectItem(null));
+  ui.btnReset.addEventListener('click', resetMap);
+  ui.btnSave.addEventListener('click', () => { saveNow(); toast('Donjon sauvegardé sur ce téléphone.'); });
+  ui.btnCenter.addEventListener('click', () => {
+    const entry = items.find(e => e.id === selectedId);
+    if (entry) {
+      if (entry.kind === 'room') { const p = cellToWorld(entry.cx, entry.cz); cameraState.focus.set(p.x, 0, p.z); cameraState.dist = 11; }
+      else { cameraState.focus.set(entry.x, 0, entry.z); cameraState.dist = clamp((ITEM_TYPES[entry.type] ? ITEM_TYPES[entry.type].radius : 1) * entry.scale * 0.9 + 4.2, 5, 16) / 1.35; }
+    }
+  });
+  for (const s of [ui.sRot, ui.sHeight, ui.sScale]) s.addEventListener('input', applyPanelToEntry);
+
+  // Fin de partie (mort ou victoire)
+  ui.endBtn.addEventListener('click', () => { hideEnd(); resetRun(); toast('Nouvelle partie ! Courage, chevalier !'); });
+
+  // Joystick tactile (bas gauche)
+  let joyId = null;
+  const rectOf = () => ui.joy.getBoundingClientRect();
+  const moveJoy = (e) => {
+    const r = rectOf();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const max = r.width * 0.36;
+    const d = Math.hypot(dx, dy);
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+    ui.joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    input.right = dx / max; input.fwd = -dy / max; input.joy = true;
+  };
+  ui.joy.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    joyId = e.pointerId;
+    try { ui.joy.setPointerCapture(e.pointerId); } catch (err) {}
+    moveJoy(e);
+  });
+  ui.joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) { e.preventDefault(); moveJoy(e); } });
+  const endJoy = (e) => {
+    if (e && e.pointerId !== undefined && e.pointerId !== joyId) return;
+    joyId = null; input.fwd = 0; input.right = 0; input.joy = false;
+    ui.joyKnob.style.transform = 'translate(0px,0px)';
+  };
+  ui.joy.addEventListener('pointerup', endJoy);
+  ui.joy.addEventListener('pointercancel', endJoy);
+  ui.joy.addEventListener('lostpointercapture', endJoy);
+
+  // Bouton d'attaque (bas droite)
+  const atkDown = (e) => { e.preventDefault(); e.stopPropagation(); attackHeld = true; try { ui.btnAttack.setPointerCapture(e.pointerId); } catch (err) {} };
+  const atkUp = () => { attackHeld = false; };
+  ui.btnAttack.addEventListener('pointerdown', atkDown);
+  ui.btnAttack.addEventListener('pointerup', atkUp);
+  ui.btnAttack.addEventListener('pointercancel', atkUp);
+  ui.btnAttack.addEventListener('lostpointercapture', atkUp);
+
+  // Empêche les glissements de l'interface de tourner la caméra
+  for (const id of ['hud', 'editor-ui', 'help', 'quality-panel', 'end']) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+}
+
+function bindKeys() {
+  window.addEventListener('keydown', (e) => {
+    input.keys[e.code] = true;
+    if (e.code === 'KeyE' && !e.repeat) setMode(mode === 'play' ? 'editor' : 'play');
+    if (e.code === 'Escape') { selectItem(null); activeRoomType = null; if (mode === 'editor') renderPalette(); }
+    if ((e.code === 'Delete' || e.code === 'Backspace') && mode === 'editor' && selectedId) deleteSelected();
+    if (e.code === 'Space' && mode === 'play' && runActive) { e.preventDefault(); attackHeld = true; }
+  });
+  window.addEventListener('keyup', (e) => {
+    input.keys[e.code] = false;
+    if (e.code === 'Space') attackHeld = false;
+  });
+}
+
+// ------------------------------------------------------------------ Pointeurs : caméra, sélection, glisser au doigt
+function bindPointer() {
+  const pointers = new Map();
+  let drag = null, pinchDist = 0;
+  const posOf = (e) => ({ x: e.clientX, y: e.clientY });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers.set(e.pointerId, posOf(e));
+    if (pointers.size === 1) {
+      if (mode === 'editor') {
+        if (activeRoomType) {
+          // poser la salle choisie à l'endroit touché
+          const pt = pickGround(e.clientX, e.clientY);
+          if (pt) { const cell = worldToCell(pt.x, pt.z); placeRoomAt({ c: clamp(cell.c, 0, GRID - 1), r: clamp(cell.r, 0, GRID - 1) }); }
+          return;
+        }
+        const hit = pickItem(e.clientX, e.clientY);
+        if (hit) {
+          drag = { kind: 'item', id: hit.entry.id, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, pid: e.pointerId, ox: 0, oz: 0 };
+        } else {
+          const rh = pickRoom(e.clientX, e.clientY);
+          if (rh) {
+            const cell = worldToCell(rh.point.x, rh.point.z);
+            drag = { kind: 'room', id: rh.entry.id, pid: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, grabC: cell.c - rh.entry.cx, grabR: cell.r - rh.entry.cz };
+          } else {
+            drag = { kind: 'orbit', sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, pid: e.pointerId, moved: false };
+          }
+        }
+      } else {
+        drag = { kind: 'orbit', sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, pid: e.pointerId, moved: false };
+      }
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      drag = { kind: 'pinch', moved: true };
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, posOf(e));
+    if (!drag) return;
+    if (drag.kind === 'pinch' && pointers.size >= 2) {
+      const pts = [...pointers.values()];
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (pinchDist > 0) {
+        const lo = mode === 'play' ? 5.5 : 5, hi = mode === 'play' ? 18 : 26;
+        cameraState.dist = clamp(cameraState.dist * (pinchDist / Math.max(d, 1)), lo, hi);
+        pinchDist = d;
+      }
+      return;
+    }
+    if (drag.pid !== e.pointerId) return;
+    const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly;
+    if (drag.kind === 'orbit') {
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+      if (drag.moved) {
+        cameraState.yaw -= dx * 0.0055;
+        cameraState.pitch = clamp(cameraState.pitch + dy * 0.004, 0.2, 1.22);
+        drag.lx = e.clientX; drag.ly = e.clientY;
+      }
+    } else if (drag.kind === 'item') {
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) {
+        drag.moved = true;
+        const entry = items.find(it => it.id === drag.id);
+        if (entry) {
+          selectItem(entry.id);
+          const g = pickGround(e.clientX, e.clientY);
+          if (g) { drag.ox = entry.x - g.x; drag.oz = entry.z - g.z; }
+        }
+      }
+      if (drag.moved) {
+        const entry = items.find(it => it.id === drag.id);
+        if (entry) {
+          const g = pickGround(e.clientX, e.clientY);
+          if (g) {
+            entry.x = clamp(g.x + drag.ox, -GRID * TILE / 2 - 6, GRID * TILE / 2 + 6);
+            entry.z = clamp(g.z + drag.oz, -GRID * TILE / 2 - 6, GRID * TILE / 2 + 6);
+            applyTransform(entry); updateSelectionRing();
+            cameraState.focus.set(entry.x, entry.y, entry.z);
+          }
+        }
+      }
+    } else if (drag.kind === 'room') {
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) { drag.moved = true; selectItem(drag.id); }
+      if (drag.moved) {
+        const entry = items.find(it => it.id === drag.id);
+        const pt = pickGround(e.clientX, e.clientY);
+        if (entry && pt) {
+          const cell = worldToCell(pt.x, pt.z);
+          const ncx = clamp(cell.c - drag.grabC, 0, GRID - 1), ncz = clamp(cell.r - drag.grabR, 0, GRID - 1);
+          if (ncx !== entry.cx || ncz !== entry.cz) {
+            const test = { type: entry.type, cx: ncx, cz: ncz, rotY: entry.rotY };
+            if (canPlaceRoom(grid, test, entry)) {
+              const p = cellToWorld(ncx, ncz);
+              entry.cx = ncx; entry.cz = ncz; entry.x = p.x; entry.z = p.z;
+              rebuildDungeon(); updateSelectionRing(); autosave();
+              toast('Salle déplacée : murs et portes se sont ajustés.');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  const endPointer = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (drag && (drag.kind === 'item' || drag.kind === 'room') && drag.pid === e.pointerId) {
+      const entry = items.find(it => it.id === drag.id);
+      if (!drag.moved) {
+        selectItem(drag.id);
+        if (entry) {
+          const p = entry.kind === 'room' ? cellToWorld(entry.cx, entry.cz) : entry;
+          cameraState.focus.set(p.x, 0, p.z);
+        }
+      } else autosave();
+      drag = null;
+    } else if (drag && drag.kind === 'orbit' && drag.pid === e.pointerId) {
+      if (!drag.moved && mode === 'editor' && e.type !== 'mousemove') selectItem(null);
+      if (drag.moved && mode === 'play') accum.reset = true;
+      drag = null;
+    }
+    if (pointers.size === 0) drag = null;
+    else if (pointers.size === 1) {
+      const p = [...pointers.entries()][0];
+      drag = { kind: 'orbit', sx: p[1].x, sy: p[1].y, lx: p[1].x, ly: p[1].y, pid: p[0], moved: true };
+    }
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cameraState.dist = clamp(cameraState.dist + Math.sign(e.deltaY) * 0.8, 4, 24);
+  }, { passive: false });
+}
+
+// ================================================================== 10. DÉMARRAGE
+boot().catch(err => {
+  console.error(err);
+  const t = document.getElementById('loading-text');
+  if (t) t.textContent = 'Erreur au démarrage : ' + (err && err.message ? err.message : err);
+});
+
+// Accès de contrôle pour les tests et le diagnostic
+window.__jdm = {
+  get items() { return items; },
+  get mode() { return mode; },
+  get quality() { return qualityMode === 'auto' ? 'auto:' + Q.label : Q.label; },
+  get fx() { return FX; },
+  get player() { return player; },
+  get charState() { return charState; },
+  get grid() { return grid; },
+  get scene() { return scene; },
+  get renderer() { return renderer; },
+  get camera() { return camera; },
+  setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState
+};
