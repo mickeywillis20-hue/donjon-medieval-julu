@@ -1,0 +1,42 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -348,6 +348,19 @@
+       // meneaux de pierre, rosace, colonnettes et marches (décor seulement)
+       add(g, geo('itGlassMullion', () => new THREE.BoxGeometry(0.14, 5.05, 0.16)), M.stoneDark, 0, 2.9, 0.085);
+       add(g, geo('itGlassTbar', () => new THREE.BoxGeometry(3.7, 0.12, 0.16)), M.stoneDark, 0, 2.2, 0.085);
++      add(g, geo('itGlassTbar2', () => new THREE.BoxGeometry(3.7, 0.12, 0.16)), M.stoneDark, 0, 4.25, 0.085);
++      add(g, geo('itGlassRose', () => new THREE.TorusGeometry(0.52, 0.09, 6, 18)), M.gold, 0, 4.95, 0.12);
++      add(g, geo('itGlassRoseCore', () => new THREE.OctahedronGeometry(0.22, 0)), M.gold, 0, 4.95, 0.14, 0, 0, Math.PI / 4);
++      add(g, geo('itGlassArchTrim', () => new THREE.TorusGeometry(1.5, 0.075, 6, 16, Math.PI)), M.gold, 0, 5.85, 0.24);
++      for (const s of [-1, 1]) {
++        add(g, geo('itGlassCol', () => new THREE.CylinderGeometry(0.12, 0.14, 5.7, 8)), M.stone, s * 2.0, 2.85, 0.32);
++        add(g, geo('itGlassColCap', () => new THREE.CylinderGeometry(0.19, 0.19, 0.16, 8)), M.gold, s * 2.0, 5.46, 0.32);
++        add(g, geo('itGlassColCapB', () => new THREE.CylinderGeometry(0.2, 0.2, 0.18, 8)), M.gold, s * 2.0, 0.42, 0.32);
++        for (const yy of [1.4, 2.9, 4.2]) add(g, geo('itGlassGem', () => new THREE.OctahedronGeometry(0.1, 0)), s > 0 ? M.clothBlue : M.eyeRed, s * 1.65, yy, 0.1, 0, 0, Math.PI / 4);
++      }
++      add(g, geo('itGlassStep', () => { const b = new THREE.BoxGeometry(4.7, 0.16, 0.92); b.translate(0, 0.08, 0); scaleBoxUV(b, 0.6, 0.1); return b; }), M.stoneDark);
++      add(g, geo('itGlassCornice', () => { const b = new THREE.BoxGeometry(4.5, 0.2, 0.8); b.translate(0, 0.1, 0); return b; }), M.stoneDark, 0, 5.72, 0);
++      add(g, geo('itGlassCorniceGold', () => { const b = new THREE.BoxGeometry(3.9, 0.06, 0.12); return b; }), M.gold, 0, 5.92, 0.28);
+       // faisceau du soleil à travers le vitrail (effet 10)
+       g.userData.beamDefs = [{ kind: 'sun', pos: [0, 2.9, 0.15], radiusTop: 1.15, radiusBottom: 3.2, length: 13, color: [1.0, 0.62, 0.34], intensity: 0.5 }];
+       break;
+@@ -359,6 +372,19 @@
+       add(lid, geo('itChestLid', () => { const b = new THREE.BoxGeometry(1.05, 0.28, 0.72); b.translate(0, 0.14, 0.36); scaleBoxUV(b, 0.35, 0.12); return b; }), M.wood);
+       for (const x of [-0.36, 0.36]) add(lid, geo('itChestLidBand', () => { const b = new THREE.BoxGeometry(0.1, 0.3, 0.76); b.translate(0, 0.14, 0.36); return b; }), M.iron);
+       add(lid, geo('itChestLock', () => new THREE.BoxGeometry(0.2, 0.22, 0.09)), M.gold, 0, 0.05, 0.74);
++      // pieds, cornières dorées, cerclages, poignées et serrure ouvragée
++      for (const x of [-0.43, 0.43]) for (const z of [-0.27, 0.27]) add(g, geo('itChestFoot', () => new THREE.BoxGeometry(0.18, 0.12, 0.2)), M.darkMetal, x, 0.06, z);
++      for (const x of [-0.5, 0.5]) for (const z of [-0.34, 0.34]) add(g, geo('itChestCap', () => new THREE.BoxGeometry(0.13, 0.13, 0.13)), M.gold, x, 0.56, z);
++      for (const z of [-0.375, 0.375]) {
++        add(g, geo('itChestTrim', () => new THREE.BoxGeometry(0.98, 0.05, 0.035)), M.gold, 0, 0.12, z);
++        add(g, geo('itChestTrim', () => new THREE.BoxGeometry(0.98, 0.05, 0.035)), M.gold, 0, 0.54, z);
++        for (const x of [-0.36, 0.36]) for (const yy of [0.2, 0.44]) add(g, geo('itChestStud', () => new THREE.SphereGeometry(0.035, 6, 5)), M.gold, x, yy, z * 1.08);
++      }
++      for (const s of [-1, 1]) {
++        add(g, geo('itChestHandle', () => { const t = new THREE.TorusGeometry(0.13, 0.035, 5, 10); return t; }), M.iron, s * 0.54, 0.4, 0, 0, Math.PI / 2, 0);
++        add(g, geo('itChestHandleMount', () => new THREE.BoxGeometry(0.05, 0.12, 0.2)), M.gold, s * 0.525, 0.5, 0);
++      }
++      add(lid, geo('itChestLidTrim', () => { const b = new THREE.BoxGeometry(1.0, 0.05, 0.035); return b; }), M.gold, 0, 0.27, 0.735);
+       g.userData.lid = lid;
+       break;
+     }
