@@ -1,0 +1,46 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -254,6 +254,13 @@
+         const a = i * Math.PI / 6;
+         add(g, geo('itBarrelStave', () => { const b = new THREE.BoxGeometry(0.11, 1.12, 0.07); b.translate(0, 0.575, 0); return b; }), M.woodDark, Math.sin(a) * 0.525, 0, Math.cos(a) * 0.525, 0, a, 0);
+       }
++      for (const y of [0.24, 0.94]) {
++        add(g, geo('itBarrelHoop', () => { const c = new THREE.CylinderGeometry(0.595, 0.595, 0.1, 14, 1, true); return c; }), M.iron, 0, y, 0);
++        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(g, geo('itBarrelRivet', () => new THREE.SphereGeometry(0.03, 6, 5)), M.gold, Math.sin(a) * 0.6, y, Math.cos(a) * 0.6); }
++      }
++      add(g, geo('itBarrelTop', () => new THREE.CylinderGeometry(0.48, 0.48, 0.06, 14)), M.woodDark, 0, 1.16, 0);
++      add(g, geo('itBarrelTopRim', () => { const t = new THREE.TorusGeometry(0.48, 0.035, 5, 16); t.rotateX(Math.PI / 2); return t; }), M.iron, 0, 1.19, 0);
++      add(g, geo('itBarrelBung', () => new THREE.CylinderGeometry(0.07, 0.07, 0.08, 8)), M.wood, 0.18, 1.19, 0.18);
+       break;
+     }
+     case 'caisse': {
+@@ -263,6 +270,11 @@
+       for (const y of [0.06, 1.02]) { add(g, geo('itCrateBandX', () => new THREE.BoxGeometry(1.1, 0.13, 0.13)), M.woodDark, 0, y, -0.48); add(g, geo('itCrateBandX', () => new THREE.BoxGeometry(1.1, 0.13, 0.13)), M.woodDark, 0, y, 0.48); }
+       add(g, geo('itCrateDiag', () => new THREE.BoxGeometry(1.25, 0.11, 0.06)), M.woodDark, 0, 0.52, 0.53, 0, 0, 0.78);
+       add(g, geo('itCrateDiag', () => new THREE.BoxGeometry(1.25, 0.11, 0.06)), M.woodDark, 0, 0.52, -0.53, 0, 0, -0.78);
++      // coins en fer, planches du dessus et poignée de corde
++      for (const x of [-0.51, 0.51]) for (const z of [-0.51, 0.51]) for (const y of [0.08, 1.0]) add(g, geo('itCrateCorner', () => new THREE.BoxGeometry(0.2, 0.2, 0.2)), M.iron, x, y, z);
++      for (let i = -2; i <= 2; i++) add(g, geo('itCratePlank', () => new THREE.BoxGeometry(0.12, 0.025, 0.98)), M.woodDark, i * 0.2, 1.03, 0);
++      add(g, geo('itCrateHandle', () => { const t = new THREE.TorusGeometry(0.17, 0.04, 5, 10, Math.PI); return t; }), M.iron, 0, 0.86, 0.53);
++      add(g, geo('itCrateStamp', () => new THREE.OctahedronGeometry(0.16, 0)), M.gold, 0, 0.62, 0.53, 0, 0, Math.PI / 4, 1, 1, 0.25);
+       break;
+     }
+     case 'herbes': {
+@@ -288,6 +300,17 @@
+       const canvas = add(g, geo('itPortraitArt', () => new THREE.PlaneGeometry(1.22, 1.66)), meshMat(PT.portrait, { roughness: 0.8 }), 0, 0.98, 0.1);
+       canvas.castShadow = false;
+       add(g, geo('itPortraitFinial', () => new THREE.SphereGeometry(0.12, 8, 6)), M.gold, 0, 2.08, 0);
++      // biseau doré, rosaces d'angle, colonnettes, cartouche et couronne sommitale
++      const bev = geo('itPortraitBev', () => new THREE.BoxGeometry(0.07, 1.78, 0.07));
++      for (const s of [-1, 1]) add(g, bev, M.gold, s * 0.65, 0.98, 0.11);
++      for (const y of [0.13, 1.83]) add(g, geo('itPortraitBevH', () => new THREE.BoxGeometry(1.24, 0.07, 0.07)), M.gold, 0, y, 0.11);
++      for (const x of [-0.7, 0.7]) for (const y of [0.1, 1.86]) add(g, geo('itPortraitRosette', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gold, x, y, 0.1, 0, 0, 0, 1, 1, 0.7);
++      for (const s of [-1, 1]) {
++        add(g, geo('itPortraitCol', () => { const c = new THREE.CylinderGeometry(0.07, 0.08, 1.9, 8); return c; }), M.woodDark, s * 0.69, 0.98, 0.12);
++        add(g, geo('itPortraitColCap', () => new THREE.CylinderGeometry(0.1, 0.1, 0.1, 8)), M.gold, s * 0.69, 1.99, 0.12);
++        add(g, geo('itPortraitColCap', () => new THREE.CylinderGeometry(0.1, 0.1, 0.1, 8)), M.gold, s * 0.69, -0.01, 0.12);
++        add(g, geo('itPortraitCrestHorn', () => { const c = new THREE.ConeGeometry(0.09, 0.34, 6); c.translate(0, 0.17, 0); return c; }), M.gold, s * 0.3, 2.2, 0.02, 0, 0, s * -0.35);
++      }
+       break;
+     }
+     case 'tapisserie': {

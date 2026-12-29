@@ -1,0 +1,45 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -311,14 +311,29 @@
+         add(g, geo('itPortraitColCap', () => new THREE.CylinderGeometry(0.1, 0.1, 0.1, 8)), M.gold, s * 0.69, -0.01, 0.12);
+         add(g, geo('itPortraitCrestHorn', () => { const c = new THREE.ConeGeometry(0.09, 0.34, 6); c.translate(0, 0.17, 0); return c; }), M.gold, s * 0.3, 2.2, 0.02, 0, 0, s * -0.35);
+       }
++      add(g, geo('itPortraitCrest', () => new THREE.BoxGeometry(0.66, 0.14, 0.12)), M.gold, 0, 2.2, 0.02);
++      add(g, geo('itPortraitCrestGem', () => new THREE.OctahedronGeometry(0.09, 0)), M.clothBlue, 0, 2.16, 0.1, 0, 0, Math.PI / 4);
++      add(g, geo('itPortraitPlate', () => new THREE.BoxGeometry(0.74, 0.18, 0.09)), M.gold, 0, 2.08 - 1.98, 0.09);
++      add(g, geo('itPortraitPlateIn', () => new THREE.BoxGeometry(0.56, 0.09, 0.03)), M.steel, 0, 0.1, 0.14);
+       break;
+     }
+     case 'tapisserie': {
+-      add(g, geo('itTapRod', () => { const c = new THREE.CylinderGeometry(0.055, 0.055, 2.35, 8); c.rotateZ(Math.PI / 2); return c; }), M.woodDark, 0, 3.0, 0);
+-      add(g, geo('itTapKnob', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gold, -1.2, 3.0, 0);
+-      add(g, geo('itTapKnob', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gold, 1.2, 3.0, 0);
++      add(g, geo('itTapRod', () => { const c = new THREE.CylinderGeometry(0.055, 0.055, 2.5, 8); c.rotateZ(Math.PI / 2); return c; }), M.woodDark, 0, 3.0, 0);
++      add(g, geo('itTapKnob', () => new THREE.SphereGeometry(0.11, 8, 6)), M.gold, -1.28, 3.0, 0);
++      add(g, geo('itTapKnob', () => new THREE.SphereGeometry(0.11, 8, 6)), M.gold, 1.28, 3.0, 0);
+       const cloth = add(g, geo('itTapCloth', () => { const p = new THREE.PlaneGeometry(1.9, 2.8); p.translate(0, -1.4, 0); return p; }), meshMat(PT.tapestry, { side: THREE.DoubleSide, roughness: 0.9 }), 0, 2.98, 0.04);
+       cloth.castShadow = true;
++      // anneaux d'accroche, galon supérieur, lisières dorées, franges et glands
++      for (let i = -3; i <= 3; i++) add(g, geo('itTapRing', () => new THREE.TorusGeometry(0.075, 0.022, 5, 10)), M.gold, i * 0.25, 3.0, 0.04, 0, Math.PI / 2, 0);
++      add(g, geo('itTapValance', () => new THREE.BoxGeometry(2.02, 0.16, 0.08)), M.gold, 0, 2.9, 0.03);
++      add(g, geo('itTapValanceIn', () => new THREE.BoxGeometry(1.86, 0.07, 0.04)), M.clothBlue, 0, 2.9, 0.08);
++      for (const s of [-1, 1]) add(g, geo('itTapSide', () => new THREE.BoxGeometry(0.07, 2.62, 0.035)), M.gold, s * 0.96, 1.57, 0.055);
++      for (let i = 0; i < 11; i++) add(g, geo('itTapFringe', () => new THREE.BoxGeometry(0.075, 0.2, 0.045)), M.gold, -0.85 + i * 0.17, 0.1, 0.055, 0, 0, (i % 2 ? 0.05 : -0.05));
++      for (const s of [-1, 1]) {
++        add(g, geo('itTapCord', () => { const c = new THREE.CylinderGeometry(0.015, 0.015, 0.2, 5); return c; }), M.gold, s * 1.28, 2.84, 0.02);
++        const tas = add(g, geo('itTapTassel', () => { const c = new THREE.ConeGeometry(0.07, 0.26, 6); c.translate(0, 0.13, 0); return c; }), M.gold, s * 1.28, 2.52, 0.02, Math.PI, 0, 0);
++        tas.castShadow = false;
++      }
+       break;
+     }
+     case 'vitrail': {
+@@ -330,6 +345,9 @@
+       pane.castShadow = false; pane.receiveShadow = false;
+       // faîte en pierre
+       add(g, geo('itGlassArch', () => { const t = new THREE.TorusGeometry(1.75, 0.26, 6, 14, Math.PI); t.setAttribute('uv2', t.attributes.uv.clone()); return t; }), M.stoneDark, 0, 5.85, 0);
++      // meneaux de pierre, rosace, colonnettes et marches (décor seulement)
++      add(g, geo('itGlassMullion', () => new THREE.BoxGeometry(0.14, 5.05, 0.16)), M.stoneDark, 0, 2.9, 0.085);
++      add(g, geo('itGlassTbar', () => new THREE.BoxGeometry(3.7, 0.12, 0.16)), M.stoneDark, 0, 2.2, 0.085);
+       // faisceau du soleil à travers le vitrail (effet 10)
+       g.userData.beamDefs = [{ kind: 'sun', pos: [0, 2.9, 0.15], radiusTop: 1.15, radiusBottom: 3.2, length: 13, color: [1.0, 0.62, 0.34], intensity: 0.5 }];
+       break;
