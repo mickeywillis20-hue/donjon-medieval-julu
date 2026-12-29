@@ -1,0 +1,640 @@
+    if (d.type === 0) {
+      // poussière de pierre : monte doucement et retombe
+      d.vx *= (1 - 1.6 * dt); d.vz *= (1 - 1.6 * dt);
+      d.vy = d.vy * (1 - 1.2 * dt) + 0.22 * dt;
+      d.x += d.vx * dt + Math.sin(elapsed * 2.1 + d.seed) * 0.08 * dt;
+      d.z += d.vz * dt; d.y += d.vy * dt;
+      size[i] = d.baseSize * (0.7 + t * 1.6);
+      alpha[i] = Math.pow(1 - t, 1.4) * 0.55;
+      color[i * 3] = d.r; color[i * 3 + 1] = d.g; color[i * 3 + 2] = d.b;
+    } else {
+      // braise : flotte vers le haut puis retombe
+      d.vy -= 0.9 * dt; d.vy = Math.max(d.vy, -1.1);
+      d.vx *= (1 - 0.7 * dt); d.vz *= (1 - 0.7 * dt);
+      d.x += (d.vx + Math.sin(elapsed * 3.4 + d.seed) * 0.5) * dt;
+      d.z += (d.vz + Math.cos(elapsed * 2.7 + d.seed * 1.3) * 0.5) * dt;
+      d.y += d.vy * dt;
+      size[i] = d.baseSize * (0.8 + Math.abs(Math.sin(elapsed * 5 + d.seed)) * 0.5);
+      alpha[i] = Math.min(1, (1 - t) * 2.2) * 0.9;
+      color[i * 3] = d.r; color[i * 3 + 1] = d.g; color[i * 3 + 2] = d.b;
+    }
+    pos[i * 3] = d.x; pos[i * 3 + 1] = d.y; pos[i * 3 + 2] = d.z;
+  }
+  P.geo.attributes.position.needsUpdate = true;
+  P.geo.attributes.aSize.needsUpdate = true;
+  P.geo.attributes.aAlpha.needsUpdate = true;
+  P.geo.attributes.aColor.needsUpdate = true;
+}
+// Poussière soulevée à chaque pas (plus fort en accélérant ou en freinant)
+function emitFootstep(power, dirX, dirZ) {
+  if (!particles) return;
+  const p = charState.pos;
+  const n = Math.round(2 + power * 4);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 0.3 + power * 0.9;
+    emitParticle(p.x + (Math.random() - 0.5) * 0.5, 0.1 + Math.random() * 0.15, p.z + (Math.random() - 0.5) * 0.5,
+      -dirX * (0.5 + power * 1.1) + Math.cos(a) * sp * 0.6 + charState.vel.x * 0.25,
+      0.45 + Math.random() * 0.7 + power * 0.6,
+      -dirZ * (0.5 + power * 1.1) + Math.sin(a) * sp * 0.6 + charState.vel.z * 0.25,
+      0, 0.3 + Math.random() * 0.32, 0.55 + Math.random() * 0.6, 0.8, 0.72, 0.62);
+  }
+}
+// Petite gerbe d'étincelles (coups portés, coffre ouvert, monstre vaincu)
+function emitBurst(x, y, z, count, r, g, b) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 0.8 + Math.random() * 2.2;
+    emitParticle(x, y, z, Math.cos(a) * sp, 1.0 + Math.random() * 2.0, Math.sin(a) * sp, 1, 0.2 + Math.random() * 0.25, 0.5 + Math.random() * 0.5, r, g, b);
+  }
+}
+
+// ================================================================== 6. POST-TRAITEMENT
+const QUAD_VERT = /* glsl */`
+  varying vec2 vUv;
+  void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const BRIGHT_FRAG = /* glsl */`
+  uniform sampler2D tDiffuse; uniform float threshold; varying vec2 vUv;
+  void main(){
+    vec3 c = texture2D(tDiffuse, vUv).rgb;
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float k = smoothstep(threshold, threshold + 0.6, l);
+    gl_FragColor = vec4(c * k, 1.0);
+  }`;
+const BLUR_FRAG = /* glsl */`
+  uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
+  void main(){
+    vec3 s = texture2D(tDiffuse, vUv).rgb * 0.227;
+    s += (texture2D(tDiffuse, vUv + dir * 1.3846).rgb + texture2D(tDiffuse, vUv - dir * 1.3846).rgb) * 0.316;
+    s += (texture2D(tDiffuse, vUv + dir * 3.2308).rgb + texture2D(tDiffuse, vUv - dir * 3.2308).rgb) * 0.070;
+    gl_FragColor = vec4(s, 1.0);
+  }`;
+// Flou de mouvement par accumulation : moyenne avec l'image précédente sauf autour du personnage (net)
+const ACCUM_FRAG = /* glsl */`
+  uniform sampler2D tCur; uniform sampler2D tPrev;
+  uniform vec2 focus; uniform float aspect; uniform float strength; uniform float reset;
+  varying vec2 vUv;
+  void main(){
+    vec3 cur = texture2D(tCur, vUv).rgb;
+    vec3 prev = texture2D(tPrev, vUv).rgb;
+    vec2 d2 = (vUv - focus) * vec2(aspect, 1.0) * 2.0;
+    float dist = length(d2);
+    float edge = smoothstep(0.20, 0.70, dist);
+    float w = mix(1.0, 1.0 - strength, edge);
+    w = mix(w, 1.0, reset);
+    gl_FragColor = vec4(mix(prev, cur, w), 1.0);
+  }`;
+// Étalonnage cinéma (gating par uniform grading) : ombres froides, lumières chaudes, halo, vignette, grain
+const FINAL_FRAG = /* glsl */`
+  uniform sampler2D tColor; uniform sampler2D tBloom;
+  uniform float bloomStrength; uniform float time; uniform float exposure; uniform float grading;
+  varying vec2 vUv;
+  vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+  void main(){
+    vec2 uv = vUv;
+    vec3 col = texture2D(tColor, uv).rgb;
+    vec3 bloom = texture2D(tBloom, uv).rgb;
+    col += bloom * bloomStrength * grading;
+    col *= exposure;
+    col = aces(col);
+    if (grading > 0.5) {
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col += vec3(-0.010, 0.004, 0.032) * (1.0 - smoothstep(0.0, 0.42, l));
+      col *= mix(vec3(1.0), vec3(1.075, 1.005, 0.86), smoothstep(0.32, 0.92, l));
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.24);
+      float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l2), col, 1.12);
+      col += bloom * bloomStrength * vec3(1.0, 0.78, 0.55) * 0.35;
+      vec2 vc = (uv - 0.5) * vec2(1.0, 0.92);
+      float vig = smoothstep(0.78, 0.28, length(vc) * 1.15);
+      col *= mix(0.55, 1.0, vig);
+      float grain = (fract(sin(dot(uv * vec2(1031.0, 997.0) + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.016;
+      col += grain;
+    }
+    col = max(col, vec3(0.0));
+    col = pow(col, vec3(1.0 / 2.2));
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+
+function makePassMat(frag, uniforms) {
+  return new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
+}
+function ensurePost() {
+  if (post.scene) return;
+  post.scene = new THREE.Scene();
+  post.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  post.mats = {
+    bright: makePassMat(BRIGHT_FRAG, { tDiffuse: { value: null }, threshold: { value: 1.12 } }),
+    blur: makePassMat(BLUR_FRAG, { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } }),
+    accum: makePassMat(ACCUM_FRAG, { tCur: { value: null }, tPrev: { value: null }, focus: { value: new THREE.Vector2(0.5, 0.5) }, aspect: { value: 1 }, strength: { value: 0.7 }, reset: { value: 1 } }),
+    final: makePassMat(FINAL_FRAG, { tColor: { value: null }, tBloom: { value: null }, bloomStrength: { value: 0.45 }, time: { value: 0 }, exposure: { value: 1.06 }, grading: { value: 1 } })
+  };
+  post.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post.mats.bright);
+  post.quad.frustumCulled = false;
+  post.scene.add(post.quad);
+}
+function runPass(mat, target) {
+  post.quad.material = mat;
+  renderer.setRenderTarget(target);
+  renderer.render(post.scene, post.cam);
+}
+function makeRT(w, h, depth) {
+  return new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), {
+    type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+    depthBuffer: !!depth, stencilBuffer: false
+  });
+}
+function resizeTargets() {
+  renderer.getDrawingBufferSize(pSize);
+  const w = Math.max(2, pSize.x | 0), h = Math.max(2, pSize.y | 0);
+  for (const k of ['rtScene', 'rtBrightA', 'rtBrightB', 'read', 'write']) {
+    if (accum[k]) { accum[k].dispose(); accum[k] = null; }
+  }
+  if (reflectionRT) { reflectionRT.dispose(); reflectionRT = null; }
+  if (postActive()) {
+    accum.rtScene = makeRT(w, h, true);
+    accum.rtBrightA = makeRT(w >> 2, h >> 2, false);
+    accum.rtBrightB = makeRT(w >> 2, h >> 2, false);
+    accum.read = makeRT(w, h, false);
+    accum.write = makeRT(w, h, false);
+    accum.reset = true;
+  }
+  if (FX.reflection) reflectionRT = makeRT(Math.max(2, w >> 1), Math.max(2, h >> 1), true);
+  if (waterMat) waterMat.uniforms.tReflection.value = reflectionRT ? reflectionRT.texture : null;
+  if (waterMat) waterMat.uniforms.useReflection.value = (FX.reflection && reflectionRT) ? 1 : 0;
+}
+
+function renderPost() {
+  const w = Math.max(2, pSize.x | 0), h = Math.max(2, pSize.y | 0);
+  renderer.setRenderTarget(accum.rtScene);
+  renderer.clear();
+  renderer.render(scene, camera);
+  const ms = post.mats;
+  const bw = w >> 2, bh = h >> 2;
+  // halo : extraction des hautes lumières + flou séparable
+  ms.bright.uniforms.tDiffuse.value = accum.rtScene.texture;
+  runPass(ms.bright, accum.rtBrightA);
+  ms.blur.uniforms.tDiffuse.value = accum.rtBrightA.texture; ms.blur.uniforms.dir.value.set(1.6 / bw, 0); runPass(ms.blur, accum.rtBrightB);
+  ms.blur.uniforms.tDiffuse.value = accum.rtBrightB.texture; ms.blur.uniforms.dir.value.set(0, 1.6 / bh); runPass(ms.blur, accum.rtBrightA);
+  ms.blur.uniforms.tDiffuse.value = accum.rtBrightA.texture; ms.blur.uniforms.dir.value.set(2.6 / bw, 0); runPass(ms.blur, accum.rtBrightB);
+  ms.blur.uniforms.tDiffuse.value = accum.rtBrightB.texture; ms.blur.uniforms.dir.value.set(0, 2.6 / bh); runPass(ms.blur, accum.rtBrightA);
+
+  // flou de mouvement par accumulation (personnage net, le reste file)
+  _v1.copy(charState.pos); _v1.y += 1.5; _v1.project(camera);
+  const fx = clamp(_v1.x * 0.5 + 0.5, -0.2, 1.2), fy = clamp(_v1.y * 0.5 + 0.5, -0.2, 1.2);
+  const doReset = (!FX.motionblur || mode === 'editor' || accum.reset) ? 1 : 0;
+  const au = ms.accum.uniforms;
+  au.tCur.value = accum.rtScene.texture; au.tPrev.value = accum.read.texture;
+  au.focus.value.set(fx, fy); au.aspect.value = w / h;
+  au.strength.value = FX.motionblur ? Q.accum : 0; au.reset.value = doReset;
+  runPass(ms.accum, accum.write);
+  const tmp = accum.read; accum.read = accum.write; accum.write = tmp;
+  accum.reset = false;
+
+  // étalonnage final vers l'écran
+  const fu = ms.final.uniforms;
+  fu.tColor.value = accum.read.texture; fu.tBloom.value = accum.rtBrightA.texture;
+  fu.bloomStrength.value = Q.bloom; fu.time.value = elapsed % 100; fu.grading.value = FX.grading ? 1 : 0;
+  runPass(ms.final, null);
+}
+
+// ------------------------------------------------------------------ Application qualité + effets
+function applyQuality(initial) {
+  if (!renderer) return;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.prMax) * Q.scale);
+  if (sunLight) {
+    sunLight.shadow.mapSize.set(Q.shadowSize, Q.shadowSize);
+    if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+  }
+  if (scene && scene.fog) scene.fog.density = Q.fog;
+  buildTerrain(FX.noise ? Q.terrainSeg : 2);
+  ensurePost();
+  accum.reset = true;
+  onResize();
+  applyFX();
+  const qTxt = (qualityMode === 'auto' ? 'Auto → ' : '') + Q.label;
+  const cur = document.getElementById('q-current');
+  if (cur) cur.textContent = qTxt;
+  const curHelp = document.getElementById('q-current-help');
+  if (curHelp) curHelp.textContent = qTxt;
+  if (ui.selQuality) ui.selQuality.value = qualityMode;
+  if (selectedId) selectItem(selectedId);
+}
+
+// Active ou coupe chaque effet selon FX ; met à jour les matériaux et les cases à cocher
+function applyFX() {
+  if (scene) scene.environment = FX.hdri ? envTex : null;
+  if (sunLight) sunLight.castShadow = !!FX.shadows;
+  if (waterMat) waterMat.uniforms.useReflection.value = (FX.reflection && reflectionRT) ? 1 : 0;
+  if (M && M.glass) M.glass.uniforms.throughOn.value = FX.glass ? 1 : 0.35;
+  if (charShadow) charShadow.visible = !!FX.ao;
+  if (M && M._all) {
+    for (const m of M._all) {
+      const ud = m.userData;
+      if (ud.baseNormal) m.normalScale.set(FX.normal ? ud.baseNormal.x : 0, FX.normal ? ud.baseNormal.y : 0);
+      const wantRough = FX.rough ? ud.baseRough : null;
+      if (m.roughnessMap !== wantRough) { m.roughnessMap = wantRough; m.needsUpdate = true; }
+      const wantAo = FX.ao ? ud.baseAo : null;
+      if (m.aoMap !== wantAo) { m.aoMap = wantAo; m.needsUpdate = true; }
+    }
+  }
+  if (terrainMesh && terrainMesh.material) {
+    const t = terrainMesh.material;
+    if (!t.roughnessMap) { /* le terrain garde sa rugosité simple si l'effet 3 est coupé */ }
+  }
+  if (renderer) renderer.toneMapping = postActive() ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  if (post && post.mats) post.mats.final.uniforms.grading.value = FX.grading ? 1 : 0;
+  accum.reset = true;
+  if (renderer) resizeTargets();
+  updateFxIndicators();
+}
+
+function onResize() {
+  if (!renderer) return;
+  const w = ui.scene.clientWidth || window.innerWidth;
+  const h = ui.scene.clientHeight || window.innerHeight;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  reflectionCam.aspect = w / h; reflectionCam.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  resizeTargets();
+}
+// ================================================================== 7. PARTIE EN COURS (runtime)
+// Prépare l'état de jeu d'un élément : points de vie des monstres, coffre fermé, clé présente, piège armé…
+function initRuntime(e) {
+  if (e.kind !== 'item') return;
+  const t = e.type;
+  if (CREATURE_STATS[t]) {
+    const st = CREATURE_STATS[t];
+    e.rt = { alive: true, hp: st.hp, maxHp: st.hp, state: 'idle', phase: Math.random() * 6, cd: 0.6, attackT: 0, deadT: 0, fallDir: Math.random() < 0.5 ? 1 : -1, px: e.x, pz: e.z };
+    e.group.visible = true; e.group.rotation.z = 0;
+    e.group.position.set(e.x, e.y, e.z); e.group.rotation.y = e.rotY;
+    return;
+  }
+  if (t === 'coffre') { e.rt = { opened: false }; if (e.group.userData.lid) e.group.userData.lid.rotation.x = 0; e.group.visible = true; }
+  else if (t === 'cle' || t === 'or' || t === 'herbes') { e.rt = { taken: false }; e.group.visible = true; }
+  else if (t === 'piques') { e.rt = { offset: ((e.x * 0.37 + e.z * 0.21) % 2.6 + 2.6) % 2.6, up: false }; if (e.group.userData.spikes) e.group.userData.spikes.position.y = -0.8; }
+  else if (t === 'dalle') { e.rt = { state: 'idle', t: 0, y: 3.3 }; if (e.group.userData.slab) e.group.userData.slab.position.y = 3.3; }
+  else e.rt = e.rt || {};
+}
+
+// Démarre (ou recommence) une partie avec exactement ce qui est construit dans l'éditeur.
+function resetRun() {
+  const rooms = items.filter(e => e.kind === 'room');
+  grid = buildGrid(rooms);
+  const entree = rooms.find(r => r.type === 'entree') || rooms[0];
+  const start = entree ? cellToWorld(entree.cx, entree.cz) : { x: 0, z: 0 };
+  charState.pos.set(start.x, 0, start.z);
+  charState.yaw = Math.PI; charState.speed = 0; charState.prevSpeed = 0; charState.vel.set(0, 0, 0);
+  player.hp = player.maxHp; player.keys = 0; player.gold = 0; player.invuln = 0; player.attackCd = 0; player.attackT = 0;
+  player.dead = false; player.won = false;
+  for (const e of items) if (e.kind === 'item') initRuntime(e);
+  cameraState.yaw = charState.yaw + Math.PI; cameraState.pitch = 0.8; cameraState.dist = 11.5;
+  cameraState.focus.set(start.x, 0, start.z); cameraState.target.set(start.x, 2, start.z);
+  const cp = Math.cos(cameraState.pitch), sp = Math.sin(cameraState.pitch);
+  cameraState.pos.set(start.x + Math.sin(cameraState.yaw) * cp * cameraState.dist, 2 + sp * cameraState.dist, start.z + Math.cos(cameraState.yaw) * cp * cameraState.dist);
+  runActive = true; mapDirty = false; hintTimer = 0;
+  hideEnd(); updateHud();
+  if (ui.hint) ui.hint.textContent = '';
+}
+function replenishRun() { resetRun(); }
+
+function updateHud() {
+  if (!ui.hpFill) return;
+  const pct = clamp(player.hp / player.maxHp, 0, 1) * 100;
+  ui.hpFill.style.width = pct + '%';
+  ui.hpFill.style.background = pct > 55 ? 'linear-gradient(90deg,#6fe36f,#3dbb4a)' : pct > 25 ? 'linear-gradient(90deg,#ffd166,#ff9f1c)' : 'linear-gradient(90deg,#ff6b6b,#d62828)';
+  ui.hpText.textContent = Math.ceil(player.hp) + ' / ' + player.maxHp;
+  ui.keysCount.textContent = String(player.keys);
+  ui.goldCount.textContent = String(player.gold);
+  ui.roomsCount.textContent = String(items.filter(e => e.kind === 'room').length);
+}
+
+function showEnd(kind) {
+  ui.end.classList.remove('hidden');
+  if (kind === 'dead') {
+    ui.endTitle.textContent = '💀 Tu es tombé…';
+    ui.endText.textContent = 'Les monstres du donjon ont eu raison de toi. Reprends ton souffle et réessaie !';
+    ui.endBtn.textContent = '↺ Réessayer';
+  } else {
+    ui.endTitle.textContent = '🏆 Donjon vaincu !';
+    ui.endText.textContent = 'Or ramassé : ' + player.gold + ' · Salles explorées : ' + items.filter(e => e.kind === 'room').length + '. Retourne dans l’éditeur pour inventer un autre donjon !';
+    ui.endBtn.textContent = '🎮 Rejouer';
+  }
+}
+function hideEnd() { if (ui.end) ui.end.classList.add('hidden'); }
+
+function hurtPlayer(dmg) {
+  if (player.dead || player.won || player.invuln > 0) return;
+  player.hp = Math.max(0, player.hp - dmg);
+  player.invuln = 0.85;
+  emitBurst(charState.pos.x, 1.2, charState.pos.z, 6, 1.0, 0.25, 0.2);
+  updateHud();
+  if (player.hp <= 0) {
+    player.dead = true;
+    character.rotation.z = 1.4;
+    showEnd('dead');
+  }
+}
+
+function hitMonster(e, dmg) {
+  const rt = e.rt;
+  if (!rt || !rt.alive) return;
+  rt.hp -= dmg;
+  rt.cd = Math.max(rt.cd, 0.3);
+  emitBurst(rt.px, e.y + 1.2 * e.scale, rt.pz, 7, 1.0, 0.75, 0.35);
+  if (rt.hp <= 0) {
+    rt.alive = false; rt.state = 'dead'; rt.deadT = 0; rt.fallDir = Math.random() < 0.5 ? 1 : -1;
+    emitBurst(rt.px, e.y + 1.0 * e.scale, rt.pz, 16, 0.95, 0.55, 0.25);
+    if (e.type === 'boss') toast('👑 Le gardien du trône est vaincu ! Cours vers la sortie 🌀');
+    else toast('⚔️ ' + ITEM_TYPES[e.type].label + ' vaincu !');
+    updateHud();
+  }
+}
+
+// Coup d'épée : touche les monstres vivants devant le chevalier
+function startAttack() {
+  player.attackCd = 0.55; player.attackT = 0.38;
+  const dx = Math.sin(charState.yaw), dz = Math.cos(charState.yaw);
+  for (const e of items) {
+    if (e.kind !== 'item' || !e.rt || e.rt.hp === undefined || !e.rt.alive) continue;
+    const ex = e.rt.px - charState.pos.x, ez = e.rt.pz - charState.pos.z;
+    const d = Math.hypot(ex, ez) || 0.001;
+    const reach = 2.0 + (ITEM_TYPES[e.type].solid || 0.5) * e.scale + 0.8 * e.scale;
+    if (d > reach) continue;
+    const dot = (ex * dx + ez * dz) / d;
+    if (dot < -0.35) continue; // pas dans le dos
+    hitMonster(e, 2);
+  }
+}
+
+function win() {
+  if (player.won || player.dead) return;
+  player.won = true;
+  emitBurst(charState.pos.x, 1.5, charState.pos.z, 26, 0.4, 0.9, 1.0);
+  showEnd('win');
+}
+
+// ------------------------------------------------------------------ Créatures : IA et animation
+function updateCreatures(dt) {
+  for (const e of items) {
+    if (e.kind !== 'item' || !e.rt || e.rt.hp === undefined) continue;
+    const st = CREATURE_STATS[e.type], rt = e.rt;
+    const fighting = runActive && mode === 'play' && !player.dead && !player.won;
+    if (rt.alive && fighting) {
+      let dx = charState.pos.x - rt.px, dz = charState.pos.z - rt.pz;
+      const dist = Math.hypot(dx, dz) || 0.001;
+      rt.cd -= dt;
+      if (rt.state === 'attack') {
+        rt.attackT += dt;
+        if (rt.attackT >= 0.45) {
+          rt.state = 'chase'; rt.attackT = 0;
+          if (dist < st.range + 0.8) hurtPlayer(st.dmg);
+        }
+      } else if (dist < st.aggro * Math.min(1.3, e.scale)) {
+        rt.state = 'chase';
+        e.group.rotation.y = Math.atan2(dx, dz);
+        if (dist > st.range * 0.8) {
+          // trajectoire : droit vers le joueur (+ ondulation pour la chauve-souris)
+          const wob = e.type === 'chauve_souris' ? Math.sin(elapsed * 3.0 + rt.phase) * 0.8 : 0;
+          const ux = dx / dist, uz = dz / dist;
+          const nx = rt.px + (ux * st.speed + (-uz) * wob) * dt;
+          const nz = rt.pz + (uz * st.speed + ux * wob) * dt;
+          const rr = 0.42 * Math.min(1.4, e.scale);
+          if (gridWalk(grid, nx, nz, rr)) { rt.px = nx; rt.pz = nz; }
+          else if (gridWalk(grid, nx, rt.pz, rr)) rt.px = nx;
+          else if (gridWalk(grid, rt.px, nz, rr)) rt.pz = nz;
+        }
+        if (dist < st.range && rt.cd <= 0) { rt.state = 'attack'; rt.attackT = 0; rt.cd = st.cd; }
+      } else if (Math.hypot(rt.px - e.x, rt.pz - e.z) > 0.25) {
+        // retour vers son point de garde
+        rt.state = 'chase';
+        const hx = e.x - rt.px, hz = e.z - rt.pz, hd = Math.hypot(hx, hz) || 1;
+        const nx = rt.px + hx / hd * st.speed * dt, nz = rt.pz + hz / hd * st.speed * dt;
+        if (gridWalk(grid, nx, nz, 0.42)) { rt.px = nx; rt.pz = nz; e.group.rotation.y = Math.atan2(hx, hz); }
+        else { rt.px = e.x; rt.pz = e.z; }
+      } else { rt.state = 'idle'; }
+      e.group.position.x = rt.px; e.group.position.z = rt.pz;
+    } else if (rt.alive) {
+      // éditeur ou fin de partie : la créature reste à sa position d'édition
+      rt.px = e.x; rt.pz = e.z; rt.state = 'idle'; rt.attackT = 0;
+      e.group.position.x = e.x; e.group.position.z = e.z;
+    }
+    const hover = updateCreature(e, dt, elapsed);
+    if (rt.alive) e.group.position.y = e.y + hover;
+  }
+}
+
+// Objets animés hors créatures : torches, clés, or, portail, couvercle de coffre, pièges au repos
+function updatePropsAnim(dt) {
+  for (const e of items) {
+    if (e.kind !== 'item' || !e.group) continue;
+    const ud = e.group.userData, rt = e.rt;
+    if (ud.flicker) {
+      const k = 0.86 + 0.24 * Math.sin(elapsed * 16 + e.x * 2.1) * Math.sin(elapsed * 7.3 + e.z * 1.7);
+      ud.flicker.scale.set(1, k, 1);
+    }
+    if (ud.anim === 'spin') { e.group.rotation.y += dt * 2.2; e.group.position.y = e.y + 0.1 * Math.sin(elapsed * 2.4 + e.x); }
+    if (ud.anim === 'bob') { e.group.rotation.y += dt * 0.7; e.group.position.y = e.y + 0.05 * Math.sin(elapsed * 2.2 + e.z); }
+    if (ud.disc) ud.disc.rotation.z -= dt * 1.4;
+    if (e.type === 'coffre' && ud.lid) {
+      const target = rt && rt.opened ? -1.75 : 0;
+      ud.lid.rotation.x += (target - ud.lid.rotation.x) * Math.min(1, dt * 8);
+    }
+    if (mode === 'editor') {
+      if (e.type === 'piques' && ud.spikes) ud.spikes.position.y = -0.8;
+      if (e.type === 'dalle' && ud.slab && rt) { rt.state = 'idle'; rt.y = 3.3; ud.slab.position.y = 3.3; }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Collisions du joueur
+function solidRadius(e) {
+  const t = ITEM_TYPES[e.type];
+  if (!t || !t.solid) return 0;
+  return t.solid * (e.type === 'caisse' ? 1 : clamp(e.scale, 0.6, 2.2));
+}
+function isBlocking(e) {
+  if (e.kind !== 'item') return false;
+  const t = ITEM_TYPES[e.type];
+  if (!t || !t.solid) return false;
+  if (e.rt) {
+    if (e.rt.taken) return false;
+    if (e.rt.hp !== undefined && !e.rt.alive) return false;
+  }
+  return true;
+}
+function circleHitsSolid(x, z, r, ignore) {
+  for (const e of items) {
+    if (e === ignore || !isBlocking(e)) continue;
+    const moving = e.rt && e.rt.hp !== undefined && e.rt.alive;
+    const ex = moving ? e.rt.px : e.x, ez = moving ? e.rt.pz : e.z;
+    const rr = r + solidRadius(e);
+    if ((x - ex) * (x - ex) + (z - ez) * (z - ez) < rr * rr) return e;
+  }
+  return null;
+}
+// Déplace le joueur en poussant les caisses ; glisse le long des murs et des obstacles.
+function attemptPlayerMove(dx, dz) {
+  if (!grid) return false;
+  const pr = 0.42, px = charState.pos.x, pz = charState.pos.z;
+  const nx = px + dx, nz = pz + dz;
+  const hitting = circleHitsSolid(nx, nz, pr, null);
+  if (hitting && ITEM_TYPES[hitting.type] && ITEM_TYPES[hitting.type].pushable) {
+    const len = Math.hypot(dx, dz) || 0.0001;
+    const ux = dx / len, uz = dz / len;
+    const cx = hitting.x + ux * (len + 0.01), cz = hitting.z + uz * (len + 0.01);
+    if (gridWalk(grid, cx, cz, 0.46) && !circleHitsSolid(cx, cz, 0.46, hitting)) {
+      hitting.x = cx; hitting.z = cz; applyTransform(hitting);
+    } else return false;
+  } else if (hitting) return false;
+  if (gridWalk(grid, nx, nz, pr) && !circleHitsSolid(nx, nz, pr, null)) { charState.pos.x = nx; charState.pos.z = nz; return true; }
+  if (gridWalk(grid, px + dx, pz, pr) && !circleHitsSolid(px + dx, pz, pr, null)) { charState.pos.x = px + dx; return true; }
+  if (gridWalk(grid, px, pz + dz, pr) && !circleHitsSolid(px, pz + dz, pr, null)) { charState.pos.z = pz + dz; return true; }
+  return false;
+}
+
+// ------------------------------------------------------------------ Mise à jour du mode jeu
+function updateGame(dt) {
+  const cs = charState;
+  // entrées : joystick (et clavier si présent)
+  let fwd = input.fwd, right = input.right;
+  const k = input.keys;
+  if (k.KeyW || k.ArrowUp) fwd += 1; if (k.KeyS || k.ArrowDown) fwd -= 1;
+  if (k.KeyD || k.ArrowRight) right += 1; if (k.KeyA || k.ArrowLeft) right -= 1;
+  const l0 = Math.hypot(fwd, right); if (l0 > 1) { fwd /= l0; right /= l0; }
+  const canAct = runActive && !player.dead && !player.won;
+  const moving = canAct && Math.hypot(fwd, right) > 0.08;
+
+  const cy = cameraState.yaw;
+  const fX = -Math.sin(cy), fZ = -Math.cos(cy), rX = Math.cos(cy), rZ = -Math.sin(cy);
+  let dx = fX * fwd + rX * right, dz = fZ * fwd + rZ * right;
+  const dl = Math.hypot(dx, dz) || 1;
+  dx /= dl; dz /= dl;
+
+  const maxSpeed = 5.4;
+  const targetSpeed = moving ? maxSpeed * Math.min(1, Math.hypot(fwd, right)) : 0;
+  cs.prevSpeed = cs.speed;
+  cs.speed += (targetSpeed - cs.speed) * Math.min(1, (targetSpeed > cs.speed ? 16 : 22) * dt);
+  if (cs.speed < 0.02 && !moving) cs.speed = 0;
+  if (moving) {
+    cs.vel.set(dx * cs.speed, 0, dz * cs.speed);
+    attemptPlayerMove(cs.vel.x * dt, cs.vel.z * dt);
+    const targetYaw = Math.atan2(dx, dz);
+    let dyaw = targetYaw - cs.yaw;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2; while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    cs.yaw += dyaw * Math.min(1, 12 * dt);
+  } else cs.vel.multiplyScalar(Math.max(0, 1 - 10 * dt));
+  cs.accel = Math.abs(cs.speed - cs.prevSpeed) / Math.max(dt, 0.001);
+
+  // animation du chevalier (marche, repos, coup d'épée)
+  const rig = character.userData.rig;
+  const movingNow = cs.speed > 0.25;
+  const prevPhase = cs.phase;
+  cs.phase += dt * (2.2 + cs.speed * 1.55) * (movingNow ? 1 : 0);
+  const sw = Math.sin(cs.phase);
+  character.userData.legL.rotation.x = movingNow ? sw * 0.72 : 0;
+  character.userData.legR.rotation.x = movingNow ? -sw * 0.72 : 0;
+  character.userData.armL.rotation.x = movingNow ? -sw * 0.6 : 0;
+  character.userData.armR.rotation.x = movingNow ? sw * 0.6 : 0;
+  rig.position.y = movingNow ? Math.abs(Math.sin(cs.phase)) * 0.09 : Math.sin(elapsed * 1.6) * 0.02;
+  rig.rotation.z = movingNow ? sw * 0.035 : 0;
+  if (player.attackT > 0) {
+    player.attackT -= dt;
+    const kk = clamp(player.attackT / 0.38, 0, 1);
+    character.userData.armR.rotation.x = -2.4 * Math.sin(kk * Math.PI);
+  }
+  character.rotation.z = player.dead ? 1.4 : 0;
+  character.position.set(cs.pos.x, 0, cs.pos.z);
+  character.rotation.y = cs.yaw;
+  charShadow.position.set(cs.pos.x, 0.05, cs.pos.z);
+  charShadow.material.opacity = 0.85;
+
+  if (movingNow && canAct) {
+    const stepIndex = Math.floor(cs.phase / Math.PI), prevStep = Math.floor(prevPhase / Math.PI);
+    if (stepIndex !== prevStep) emitFootstep(clamp(0.35 + cs.speed / maxSpeed * 0.45 + cs.accel * 0.06, 0.2, 1.4), dx, dz);
+  }
+  if (!canAct) return;
+
+  player.invuln = Math.max(0, player.invuln - dt);
+  player.attackCd = Math.max(0, player.attackCd - dt);
+  if (attackHeld && player.attackCd <= 0) startAttack();
+
+  // pièges, clés, or, herbes, coffres, sortie
+  const px = cs.pos.x, pz = cs.pos.z;
+  let bossAlive = items.some(o => o.type === 'boss' && o.rt && o.rt.alive);
+  let chestClosed = false;
+  for (const e of items) {
+    if (e.kind !== 'item' || !e.rt) continue;
+    const d = Math.hypot(px - e.x, pz - e.z);
+    switch (e.type) {
+      case 'cle':
+        if (!e.rt.taken && d < 1.25) {
+          e.rt.taken = true; e.group.visible = false; player.keys++;
+          emitBurst(e.x, 1.0, e.z, 8, 1.0, 0.85, 0.3); toast('🔑 Clé ramassée'); updateHud();
+        }
+        break;
+      case 'or':
+        if (!e.rt.taken && d < 1.25) {
+          e.rt.taken = true; e.group.visible = false; player.gold += 25;
+          emitBurst(e.x, 0.5, e.z, 8, 1.0, 0.82, 0.25); toast('💰 +25 pièces d’or'); updateHud();
+        }
+        break;
+      case 'herbes':
+        if (!e.rt.taken && d < 1.25) {
+          e.rt.taken = true; e.group.visible = false; player.hp = Math.min(player.maxHp, player.hp + 12);
+          emitBurst(e.x, 0.5, e.z, 6, 0.4, 1.0, 0.55); toast('🌿 +12 vie'); updateHud();
+        }
+        break;
+      case 'coffre':
+        if (!e.rt.opened) {
+          chestClosed = true;
+          if (d < 1.75) {
+            if (player.keys > 0) {
+              e.rt.opened = true; player.keys--;
+              const gain = 35 + Math.floor(Math.random() * 40); player.gold += gain;
+              emitBurst(e.x, 0.9, e.z, 12, 1.0, 0.82, 0.25); toast('🧰 Coffre ouvert : +' + gain + ' or'); updateHud();
+            } else if (elapsed - (e.rt.hintAt || -9) > 3) {
+              e.rt.hintAt = elapsed; toast('🔒 Il faut une clé 🔑 pour ouvrir ce coffre');
+            }
+          }
+        }
+        break;
+      case 'piques': {
+        const cyc2 = ((elapsed + e.rt.offset) % 2.6 + 2.6) % 2.6, up = cyc2 > 1.75;
+        e.rt.up = up;
+        const sp = e.group.userData.spikes;
+        if (sp) sp.position.y = lerp(sp.position.y, up ? 0.02 : -0.8, Math.min(1, dt * 14));
+        if (up && d < 1.1) hurtPlayer(10);
+        break;
+      }
+      case 'dalle': {
+        const slab = e.group.userData.slab, rt = e.rt;
+        if (rt.state === 'idle') { if (d < 1.35) { rt.state = 'warn'; rt.t = 0; } }
+        else if (rt.state === 'warn') { rt.t += dt; if (rt.t >= 0.35) { rt.state = 'fall'; rt.t = 0; } }
+        else if (rt.state === 'fall') {
+          rt.t += dt; rt.y = lerp(3.3, 0.12, Math.min(1, rt.t / 0.2));
+          if (rt.t >= 0.2) {
+            if (d < 1.5) hurtPlayer(16);
+            rt.state = 'hold'; rt.t = 0; emitBurst(e.x, 0.4, e.z, 8, 0.8, 0.72, 0.62);
+          }
+        }
+        else if (rt.state === 'hold') { rt.t += dt; if (rt.t >= 1.1) { rt.state = 'rise'; rt.t = 0; } }
+        else if (rt.state === 'rise') { rt.t += dt; rt.y = lerp(0.12, 3.3, Math.min(1, rt.t / 0.7)); if (rt.t >= 0.7) { rt.state = 'idle'; rt.y = 3.3; } }
+        if (slab) slab.position.y = rt.y;
+        break;
+      }
+      case 'sortie':
+        if (d < 1.75) {
+          if (bossAlive) {
+            if (elapsed - (e.rt.hintAt || -9) > 3) { e.rt.hintAt = elapsed; toast('👹 Le gardien du trône bloque la sortie !'); }
+          } else if (!player.won) win();
+        }
+        break;
+    }
+  }
+
+  // aide en haut de l'écran
+  hintTimer -= dt;
+  if (hintTimer <= 0) {
+    hintTimer = 0.35;
+    let msg;
+    if (bossAlive) msg = '👹 Bats le gardien du trône, puis trouve la sortie 🌀';
+    else if (chestClosed && player.keys === 0) msg = '🔑 Trouve une clé pour ouvrir les coffres, puis sors par la sortie 🌀';
