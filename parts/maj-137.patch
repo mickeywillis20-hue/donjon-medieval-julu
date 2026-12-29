@@ -1,0 +1,25 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2455,6 +2455,22 @@
+   sunLight.target.position.set(focus.x, focus.y, focus.z);
+   sunLight.target.updateMatrixWorld();
+   skyDome.position.copy(camera.position);
++  // Cherche la salle sous le focus pour appliquer sa couleur d'ambiance
++  let type = null;
++  if (grid) {
++    const wc = worldToCell(focus.x, focus.z);
++    const cc = clamp(wc.c, 0, GRID - 1), rr = clamp(wc.r, 0, GRID - 1);
++    const id = grid.roomAt[rr * GRID + cc];
++    if (id) type = grid.typeAt[rr * GRID + cc];
++  }
++  const t = MOODS[type] || MOODS.salle;
++  moodTmp.sun.setHex(t.sun); moodTmp.sky.setHex(t.sky); moodTmp.ground.setHex(t.ground); moodTmp.fog.setHex(t.fog);
++  const k = 1 - Math.exp(-clamp(dt, 0, 0.1) * 2.4);
++  moodCur.sun.lerp(moodTmp.sun, k); moodCur.sky.lerp(moodTmp.sky, k); moodCur.ground.lerp(moodTmp.ground, k); moodCur.fog.lerp(moodTmp.fog, k);
++  moodCur.sunI += (t.sunI - moodCur.sunI) * k; moodCur.hemiI += (t.hemiI - moodCur.hemiI) * k;
++  sunLight.color.copy(moodCur.sun); sunLight.intensity = moodCur.sunI;
++  hemiLight.color.copy(moodCur.sky); hemiLight.groundColor.copy(moodCur.ground); hemiLight.intensity = moodCur.hemiI;
++  if (scene.fog) scene.fog.color.copy(moodCur.fog);
+ }
+ 
+ // ------------------------------------------------------------------ Boucle de rendu

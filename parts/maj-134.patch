@@ -1,0 +1,15 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -82,7 +82,11 @@
+   // Sur téléphone : Moyen si le matériel est correct, sinon Bas pour rester fluide.
+   const ua = navigator.userAgent || '';
+   const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
+-  if (mobile) return 'moyen';
++  if (mobile) {
++    const cores = navigator.hardwareConcurrency || 4;
++    const mem = navigator.deviceMemory || 4;
++    return (cores <= 4 || mem <= 3) ? 'bas' : 'moyen';
++  }
+   return (navigator.hardwareConcurrency || 4) >= 8 ? 'haut' : 'moyen';
+ }
+ 

@@ -1,0 +1,25 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -2435,7 +2435,21 @@
+   bossTele.inner.material.opacity = 0.65 + 0.35 * k;
+ }
+ 
+-function updateSun() {
++// Ambiance lumineuse propre à chaque type de salle (couleur du soleil, du ciel et du brouillard)
++const MOODS = {
++  salle:    { sun: 0xffb06a, sunI: 3.6,  sky: 0x9ab4e6, ground: 0x55402e, hemiI: 0.72, fog: 0x9a6a52 },
++  entree:   { sun: 0xffb877, sunI: 3.5,  sky: 0xa7b8e0, ground: 0x5a4432, hemiI: 0.74, fog: 0x8f6a58 },
++  trone:    { sun: 0xff9b52, sunI: 3.9,  sky: 0x9a86d6, ground: 0x4a2626, hemiI: 0.70, fog: 0x7e3e3a },
++  tresor:   { sun: 0xffc56e, sunI: 4.0,  sky: 0xc6c2e0, ground: 0x5e4426, hemiI: 0.78, fog: 0xa67a46 },
++  couloir:  { sun: 0xffab66, sunI: 3.1,  sky: 0x8a9ccc, ground: 0x46352a, hemiI: 0.64, fog: 0x6f5148 },
++  escalier: { sun: 0xffb877, sunI: 3.3,  sky: 0x9db0da, ground: 0x51402f, hemiI: 0.70, fog: 0x86675a },
++  cachot:   { sun: 0x93a8cc, sunI: 2.35, sky: 0x6c80aa, ground: 0x262220, hemiI: 0.56, fog: 0x45424e },
++  lagune:   { sun: 0x86c8ff, sunI: 3.15, sky: 0x7db7e0, ground: 0x1c3a42, hemiI: 0.80, fog: 0x3f6676 },
++  pont:     { sun: 0xffb06a, sunI: 3.4,  sky: 0x9ab4e6, ground: 0x55402e, hemiI: 0.70, fog: 0x8c6352 }
++};
++const moodCur = { sun: new THREE.Color(0xffb06a), sky: new THREE.Color(0x9ab4e6), ground: new THREE.Color(0x55402e), fog: new THREE.Color(0x9a6a52), sunI: 3.6, hemiI: 0.72 };
++const moodTmp = { sun: new THREE.Color(), sky: new THREE.Color(), ground: new THREE.Color(), fog: new THREE.Color() };
++function updateSun(dt = 0.016) {
+   const focus = mode === 'play' ? charState.pos : cameraState.target;
+   sunLight.position.set(focus.x + SUN_DIR.x * 120, focus.y + SUN_DIR.y * 120 + 4, focus.z + SUN_DIR.z * 120);
+   sunLight.target.position.set(focus.x, focus.y, focus.z);
