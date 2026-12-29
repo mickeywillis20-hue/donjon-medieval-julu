@@ -1,0 +1,70 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -100,7 +100,23 @@
+     plinth.translate(0, 0.275, 0); scaleBoxUV(plinth, 1.15, 0.35);
+     const cornice = new THREE.BoxGeometry(TILE + 0.3, 0.32, 0.86);
+     cornice.translate(0, WALL_H - 0.16, 0); scaleBoxUV(cornice, 1.15, 0.3);
+-    return mergeGeos([{ geo: wall }, { geo: plinth }, { geo: cornice }]);
++    // bandeau de pierre à mi-hauteur et pilastres aux extrémités
++    const band = new THREE.BoxGeometry(TILE + 0.22, 0.16, 0.76);
++    band.translate(0, 2.55, 0); scaleBoxUV(band, 1.15, 0.18);
++    const pilL = new THREE.BoxGeometry(0.26, WALL_H, 0.8);
++    pilL.translate(-(TILE / 2 - 0.13), WALL_H / 2, 0); scaleBoxUV(pilL, 0.2, 1.2);
++    const pilR = new THREE.BoxGeometry(0.26, WALL_H, 0.8);
++    pilR.translate(TILE / 2 - 0.13, WALL_H / 2, 0); scaleBoxUV(pilR, 0.2, 1.2);
++    // couronnement et créneaux bas (purement décoratifs)
++    const cap = new THREE.BoxGeometry(TILE + 0.4, 0.24, 1.0);
++    cap.translate(0, WALL_H + 0.12, 0); scaleBoxUV(cap, 1.15, 0.22);
++    const list = [{ geo: wall }, { geo: plinth }, { geo: cornice }, { geo: band }, { geo: pilL }, { geo: pilR }, { geo: cap }];
++    for (let i = -2; i <= 2; i++) {
++      const tooth = new THREE.BoxGeometry(0.5, 0.3, 1.04);
++      tooth.translate(i * 0.82, WALL_H + 0.38, 0); scaleBoxUV(tooth, 0.2, 0.2);
++      list.push({ geo: tooth });
++    }
++    return mergeGeos(list);
+   });
+ }
+ function floorGeo() {
+@@ -141,6 +157,16 @@
+   add(g, jamb, M.stoneDark, -1.55, 0, 0);
+   add(g, jamb, M.stoneDark, 1.55, 0, 0);
+   add(g, lintel, M.woodDark, 0, 0, 0);
++  // socles, chapiteaux et blason doré sur le linteau (décor seulement)
++  const jambFoot = geo('doorJambFoot', () => { const b = new THREE.BoxGeometry(0.74, 0.42, 1.02); b.translate(0, 0.21, 0); scaleBoxUV(b, 0.5, 0.2); return b; });
++  const jambCap = geo('doorJambCap', () => { const b = new THREE.BoxGeometry(0.7, 0.3, 1.0); b.translate(0, 3.58, 0); scaleBoxUV(b, 0.45, 0.2); return b; });
++  for (const s of [-1, 1]) {
++    add(g, jambFoot, M.stone, s * 1.55, 0, 0);
++    add(g, jambCap, M.stone, s * 1.55, 0, 0);
++  }
++  add(g, geo('doorCrest', () => new THREE.OctahedronGeometry(0.28, 0)), M.gold, 0, 3.92, 0.56, 0, 0, 0, 1, 1.25, 0.35);
++  add(g, geo('doorCrest', () => new THREE.OctahedronGeometry(0.28, 0)), M.gold, 0, 3.92, -0.56, 0, 0, 0, 1, 1.25, 0.35);
++  add(g, geo('doorCornice', () => { const b = new THREE.BoxGeometry(4.3, 0.26, 1.12); b.translate(0, 4.42, 0); scaleBoxUV(b, 0.75, 0.18); return b; }), M.stoneDark, 0, 0, 0);
+   // Un battant par côté, qui pivote autour de son gond (charnière)
+   const leafLGeo = geo('doorLeafL', () => { const b = new THREE.BoxGeometry(1.22, 3.1, 0.16); b.translate(0.61, 1.55, 0); scaleBoxUV(b, 0.3, 0.8); return b; });
+   const leafRGeo = geo('doorLeafR', () => { const b = new THREE.BoxGeometry(1.22, 3.1, 0.16); b.translate(-0.61, 1.55, 0); scaleBoxUV(b, 0.3, 0.8); return b; });
+@@ -159,6 +185,25 @@
+   leafL.castShadow = true; leafR.castShadow = true;
+   g.userData.door = { left: hingeL, right: hingeR, open: 0, radius: 2.7 };
+   return g;
++}
++
++// ------------------------------------------------------------------ Décors peints et embellissements des salles
++// Textures peintes une seule fois (tapis, bannières, mosaïque, paille) puis réutilisées.
++let decoCache = null;
++function getDeco() {
++  if (decoCache) return decoCache;
++  const mk = (w, h, draw, alpha) => {
++    const c = document.createElement('canvas'); c.width = w; c.height = h;
++    const ctx = c.getContext('2d');
++    if (!alpha) { ctx.fillStyle = '#1a1210'; ctx.fillRect(0, 0, w, h); } else ctx.clearRect(0, 0, w, h);
++    draw(ctx, w, h);
++    const t = new THREE.CanvasTexture(c);
++    if (!alpha) t.colorSpace = THREE.SRGBColorSpace;
++    t.anisotropy = 4;
++    return t;
++  };
++  const rug = (bg, inner, gem) => mk(512, 512, (ctx, W) => {
++    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
+ }
+ 
+ export function buildDungeon(rooms, grid, M) {
