@@ -1,0 +1,65 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -359,6 +359,26 @@
+   group.add(g); return g;
+ }
+ function addCandelabra(group, M, x, z, scale = 1) {
++  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale);
++  const base = new THREE.Mesh(dCyl(), M.gold); base.scale.set(0.3, 0.1, 0.3); base.position.y = 0.05; g.add(base);
++  const foot = new THREE.Mesh(dCyl(), M.gold); foot.scale.set(0.12, 0.3, 0.12); foot.position.y = 0.22; g.add(foot);
++  const pole = new THREE.Mesh(dCyl(), M.gold); pole.scale.set(0.055, 1.5, 0.055); pole.position.y = 1.05; g.add(pole);
++  const barM = new THREE.Mesh(dBox(), M.gold); barM.scale.set(0.82, 0.06, 0.06); barM.position.y = 1.72; g.add(barM);
++  for (const s of [-1, 0, 1]) {
++    const yy = s === 0 ? 1.98 : 1.78;
++    const cup = new THREE.Mesh(dCyl(), M.gold); cup.scale.set(0.1, 0.14, 0.1); cup.position.set(s * 0.38, yy, 0); g.add(cup);
++    const candle = new THREE.Mesh(dCyl(), M.bone); candle.scale.set(0.045, 0.26, 0.045); candle.position.set(s * 0.38, yy + 0.18, 0); g.add(candle);
++    const flame = new THREE.Mesh(dCone(), M.fire); flame.scale.set(0.085, 0.28, 0.085); flame.position.set(s * 0.38, yy + 0.3, 0); flame.castShadow = false; g.add(flame);
++  }
++  group.add(g); return g;
++}
++function addChain(group, M, x, z, top = 4.55, len = 1.9) {
++  const g = new THREE.Group(); g.position.set(x, top, z);
++  for (let i = 0; i < 5; i++) {
++    const link = new THREE.Mesh(dTorus(), M.darkMetal); link.scale.set(0.08, 1.1, 0.13); link.rotation.x = Math.PI / 2; link.rotation.y = i % 2 ? Math.PI / 2 : 0; link.position.y = -i * (len / 5) - 0.08; g.add(link);
++  }
++  const shackle = new THREE.Mesh(dTorus(), M.iron); shackle.scale.set(0.16, 1.4, 0.16); shackle.position.y = -len - 0.05; g.add(shackle);
++  group.add(g); return g;
+ }
+ 
+ export function buildDungeon(rooms, grid, M) {
+@@ -457,11 +477,23 @@
+       continue;
+     }
+     if (e.type === 'pont' && e.kind === 'wall') {
+-      // garde-corps ajouré sur le côté du pont
++      // garde-corps ajouré sur le côté du pont, avec cordes, ferrures et lanterne
+       const rail = new THREE.Group();
+       add(rail, rg, M.wood, 0, 0.95, 0);
+       add(rail, rg, M.wood, 0, 0.55, 0);
+-      for (let i = -1; i <= 1; i++) add(rail, postg, M.woodDark, i * 1.75, 0, 0);
++      bar(rail, M.woodDark, 0, 0.76, 0, TILE, 0.055, 0.055);
++      for (let i = -1; i <= 1; i++) {
++        add(rail, postg, M.woodDark, i * 1.75, 0, 0);
++        const cap = new THREE.Mesh(dSphere(), M.gold); cap.scale.setScalar(0.1); cap.position.set(i * 1.75, 1.16, 0); rail.add(cap);
++        bar(rail, M.iron, i * 1.75, 0.95, 0, 0.26, 0.1, 0.26);
++      }
++      const lant = new THREE.Group(); lant.position.set(0.9, 1.0, 0.18);
++      const lchain = new THREE.Mesh(dCyl(), M.iron); lchain.scale.set(0.025, 0.24, 0.025); lchain.position.y = -0.12; lant.add(lchain);
++      const lcap = new THREE.Mesh(dCone(), M.iron); lcap.rotation.x = Math.PI; lcap.scale.set(0.16, 0.12, 0.16); lcap.position.y = -0.2; lant.add(lcap);
++      const lbody = new THREE.Mesh(dBox(), M.iron); lbody.scale.set(0.18, 0.24, 0.18); lbody.position.y = -0.4; lant.add(lbody);
++      for (const [lx, lz] of [[-0.09, -0.09], [0.09, -0.09], [-0.09, 0.09], [0.09, 0.09]]) { const post = new THREE.Mesh(dBox(), M.iron); post.scale.set(0.03, 0.28, 0.03); post.position.set(lx, -0.4, lz); lant.add(post); }
++      const lglow = new THREE.Mesh(dSphere(), M.eye); lglow.scale.setScalar(0.085); lglow.position.y = -0.4; lglow.castShadow = false; lant.add(lglow);
++      rail.add(lant);
+       rail.position.set(px, 0, pz); rail.rotation.y = e.ry;
+       group.add(rail);
+       continue;
+@@ -499,5 +531,9 @@
+     };
+   }
+ 
++  decorateRooms(group, grid, M);
+   return { group, waterRect, doors };
+ }
++
++// ------------------------------------------------------------------ Embellissements des salles (100 % décoratifs)
++// Tapis, bannières, lustres, paille, chaînes, rochers et cristaux : aucun obstacle, aucune collision.

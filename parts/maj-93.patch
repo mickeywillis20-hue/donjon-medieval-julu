@@ -1,0 +1,54 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -314,6 +314,51 @@
+ function addRug(group, mat, x, z, w, d, y = 0.038) {
+   return flat(group, dPlane(), mat, x, y, z, w, d, 0, false);
+ }
++function addBorder(group, M, x1, x2, z1, z2, mat, inset, thick, width, y = 0.035) {
++  const ax1 = x1 + inset, ax2 = x2 - inset, az1 = z1 + inset, az2 = z2 - inset;
++  bar(group, mat, (ax1 + ax2) / 2, y, az1, ax2 - ax1, thick, width);
++  bar(group, mat, (ax1 + ax2) / 2, y, az2, ax2 - ax1, thick, width);
++  bar(group, mat, ax1, y, (az1 + az2) / 2, width, thick, az2 - az1);
++  bar(group, mat, ax2, y, (az1 + az2) / 2, width, thick, az2 - az1);
++}
++function addBanner(group, M, mat, x, y, z, ry, w = 1.3, h = 2.35) {
++  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
++  const cloth = new THREE.Mesh(dUpPlane(), mat); cloth.scale.set(w, h, 1); cloth.receiveShadow = true; g.add(cloth);
++  const rod = new THREE.Mesh(dCyl(), M.woodDark); rod.rotation.z = Math.PI / 2; rod.scale.set(0.045, w + 0.34, 0.045); rod.position.set(0, h / 2 + 0.06, 0.03); g.add(rod);
++  for (const s of [-1, 1]) { const k = new THREE.Mesh(dSphere(), M.gold); k.scale.setScalar(0.075); k.position.set(s * (w / 2 + 0.17), h / 2 + 0.06, 0.03); g.add(k); }
++  bar(g, M.gold, 0, -h / 2 + 0.04, 0.015, w, 0.075, 0.035);
++  const tassel = new THREE.Mesh(dCone(), M.gold); tassel.rotation.x = Math.PI; tassel.scale.set(0.065, 0.2, 0.065); tassel.position.set(0, -h / 2 - 0.01, 0.03); g.add(tassel);
++  group.add(g); return g;
++}
++function addSconce(group, M, x, y, z, ry, scale = 1) {
++  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(scale);
++  bar(g, M.iron, 0, -0.14, 0.16, 0.12, 0.12, 0.34);
++  bar(g, M.iron, 0, -0.3, 0.06, 0.22, 0.34, 0.06);
++  const cup = new THREE.Mesh(dCyl(), M.darkMetal); cup.scale.set(0.17, 0.2, 0.17); cup.position.set(0, -0.02, 0.34); g.add(cup);
++  const ring = new THREE.Mesh(dTorus(), M.gold); ring.scale.set(0.18, 0.7, 0.18); ring.position.set(0, 0.07, 0.34); g.add(ring);
++  const flame = new THREE.Mesh(dCone(), M.fire); flame.scale.set(0.13, 0.38, 0.13); flame.position.set(0, 0.08, 0.34); flame.castShadow = false; g.add(flame);
++  const core = new THREE.Mesh(dSphere(), M.eye); core.scale.setScalar(0.06); core.position.set(0, 0.16, 0.34); core.castShadow = false; g.add(core);
++  group.add(g); return g;
++}
++function addChandelier(group, M, x, z, y = 5.8, r = 0.9) {
++  const g = new THREE.Group(); g.position.set(x, y, z);
++  const ring = new THREE.Mesh(dTorus(), M.iron); ring.scale.set(r, 3.0, r); g.add(ring);
++  const ring2 = new THREE.Mesh(dTorus(), M.gold); ring2.scale.set(r * 0.82, 1.4, r * 0.82); ring2.position.y = 0.06; g.add(ring2);
++  const hub = new THREE.Mesh(dSphere(), M.iron); hub.scale.setScalar(0.2); g.add(hub);
++  for (let i = 0; i < 2; i++) { const sp = new THREE.Mesh(dBox(), M.iron); sp.scale.set(r * 1.8, 0.06, 0.07); sp.rotation.y = i * Math.PI / 2; g.add(sp); }
++  for (let i = 0; i < 4; i++) {
++    const a = i * Math.PI / 2 + Math.PI / 4;
++    const ch = new THREE.Mesh(dCyl(), M.iron); ch.scale.set(0.028, 1.15, 0.028); ch.position.set(Math.cos(a) * r * 0.72, 0.58, Math.sin(a) * r * 0.72); g.add(ch);
++  }
++  for (let i = 0; i < 6; i++) {
++    const a = i * Math.PI / 3, cx2 = Math.cos(a) * r, cz2 = Math.sin(a) * r;
++    const candle = new THREE.Mesh(dCyl(), M.bone); candle.scale.set(0.055, 0.3, 0.055); candle.position.set(cx2, 0.2, cz2); candle.castShadow = false; g.add(candle);
++    const flame = new THREE.Mesh(dCone(), M.fire); flame.scale.set(0.095, 0.3, 0.095); flame.position.set(cx2, 0.36, cz2); flame.castShadow = false; g.add(flame);
++    const glow = new THREE.Mesh(dSphere(), M.eye); glow.scale.setScalar(0.055); glow.position.set(cx2, 0.42, cz2); glow.castShadow = false; g.add(glow);
++  }
++  group.add(g); return g;
++}
++function addCandelabra(group, M, x, z, scale = 1) {
+ }
+ 
+ export function buildDungeon(rooms, grid, M) {
