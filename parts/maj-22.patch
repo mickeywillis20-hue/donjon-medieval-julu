@@ -27,7 +27,8 @@
    cameraState.yaw = charState.yaw + Math.PI; cameraState.pitch = 0.8; cameraState.dist = 11.5;
    cameraState.focus.set(start.x, 0, start.z); cameraState.target.set(start.x, 2, start.z);
    const cp = Math.cos(cameraState.pitch), sp = Math.sin(cameraState.pitch);
-   cameraState.pos.set(start.x + Math.sin(charState.yaw) * cp * cameraState.dist, 2 + sp * cameraState.dist, start.z + Math.cos(charState.yaw) * cp * cameraState.dist);
+-  cameraState.pos.set(start.x + Math.sin(charState.yaw) * cp * cameraState.dist, 2 + sp * cameraState.dist, start.z + Math.cos(charState.yaw) * cp * cameraState.dist);
++  cameraState.pos.set(start.x + Math.sin(cameraState.yaw) * cp * cameraState.dist, 2 + sp * cameraState.dist, start.z + Math.cos(cameraState.yaw) * cp * cameraState.dist);
 -  runActive = true; mapDirty = false; hintTimer = 0;
 +  runActive = true; mapDirty = false; hintTimer = 0; runSaveT = 2;
    paused = false; if (ui.pause) ui.pause.classList.add('hidden');
