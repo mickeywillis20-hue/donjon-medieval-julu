@@ -1,0 +1,49 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -98,6 +98,12 @@
+       ctx.save(); ctx.translate(30, yy); ctx.rotate(Math.PI / 4); ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+       ctx.save(); ctx.translate(W - 30, yy); ctx.rotate(Math.PI / 4); ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+     }
++    ctx.fillStyle = '#e0b04a'; ctx.fillRect(12, 24, W - 24, 12); ctx.fillRect(12, H - 42, W - 24, 12);
++    ctx.fillStyle = '#8f1a28'; for (let i = 0; i < 12; i++) ctx.fillRect(20 + i * 20, 28, 8, 4);
++    for (const [x, y] of [[46, 68], [W - 46, 68], [46, 318], [W - 46, 318]]) {
++      ctx.fillStyle = '#f0c24a'; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
++      ctx.fillStyle = '#1d3a6b'; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
++    }
+     // franges
+     ctx.fillStyle = '#e0b04a';
+     for (let i = 0; i < 16; i++) ctx.fillRect(10 + i * 15.5, H - 26, 7, 22);
+@@ -150,11 +156,33 @@
+       add(g, geo('itWall', () => { const b = new THREE.BoxGeometry(4.0, 4.4, 0.55); b.translate(0, 2.2, 0); scaleBoxUV(b, 0.55, 0.65); return b; }), M.stone);
+       add(g, geo('itWallPlinth', () => { const b = new THREE.BoxGeometry(4.1, 0.5, 0.78); b.translate(0, 0.25, 0); scaleBoxUV(b, 0.55, 0.2); return b; }), M.stoneDark);
+       add(g, geo('itWallTop', () => { const b = new THREE.BoxGeometry(4.16, 0.3, 0.82); b.translate(0, 4.25, 0); scaleBoxUV(b, 0.55, 0.2); return b; }), M.stoneDark);
++      // pilastres, bandeau, créneaux et blason (décor seulement)
++      for (const s of [-1, 1]) {
++        add(g, geo('itWallPil', () => { const b = new THREE.BoxGeometry(0.28, 4.4, 0.72); b.translate(0, 2.2, 0); scaleBoxUV(b, 0.2, 0.9); return b; }), M.stoneDark, s * 1.86, 0, 0);
++        add(g, geo('itWallPilCap', () => { const b = new THREE.BoxGeometry(0.42, 0.24, 0.86); b.translate(0, 0.12, 0); return b; }), M.stoneDark, s * 1.86, 0.02, 0);
++        add(g, geo('itWallPilFoot', () => { const b = new THREE.BoxGeometry(0.5, 0.34, 0.92); b.translate(0, 0.17, 0); return b; }), M.stoneDark, s * 1.86, 0, 0);
++      }
++      add(g, geo('itWallBand', () => { const b = new THREE.BoxGeometry(4.02, 0.14, 0.72); b.translate(0, 0, 0); scaleBoxUV(b, 0.55, 0.14); return b; }), M.stoneDark, 0, 2.62, 0);
++      for (let i = -2; i <= 2; i++) add(g, geo('itWallCrenel', () => { const b = new THREE.BoxGeometry(0.46, 0.28, 0.86); b.translate(0, 0.14, 0); return b; }), M.stoneDark, i * 0.82, 4.42, 0);
++      // bouclier orné au centre des deux faces
++      for (const zs of [-1, 1]) {
++        add(g, geo('itWallCrest', () => new THREE.CylinderGeometry(0.5, 0.5, 0.08, 16)), M.steel, 0, 2.95, zs * 0.31, Math.PI / 2, 0, 0);
++        add(g, geo('itWallCrestRim', () => new THREE.TorusGeometry(0.5, 0.075, 6, 20)), M.gold, 0, 2.95, zs * 0.34);
++        add(g, geo('itWallCrestGem', () => new THREE.OctahedronGeometry(0.16, 0)), M.clothBlue, 0, 2.95, zs * 0.38, 0, 0, Math.PI / 4, 1, 1.3, 0.35);
++      }
+       break;
+     }
+     case 'sol': {
+       const m = add(g, geo('itFloor', () => { const b = new THREE.BoxGeometry(4, 0.3, 4); b.translate(0, -0.15, 0); scaleBoxUV(b, 1.25, 1.25); return b; }), M.floor);
+       m.castShadow = false;
++      // bordure de pierre sombre, filet doré et rosace centrale
++      for (const s of [-1, 1]) {
++        add(g, geo('itFloorEdge', () => new THREE.BoxGeometry(4, 0.024, 0.16)), M.stoneDark, 0, 0.012, s * 1.86);
++        add(g, geo('itFloorEdgeZ', () => new THREE.BoxGeometry(0.16, 0.024, 3.6)), M.stoneDark, s * 1.86, 0.012, 0);
++        add(g, geo('itFloorGold', () => new THREE.BoxGeometry(3.4, 0.02, 0.045)), M.gold, 0, 0.015, s * 1.62);
++        add(g, geo('itFloorGoldZ', () => new THREE.BoxGeometry(0.045, 0.02, 3.4)), M.gold, s * 1.62, 0.015, 0);
++      }
++      add(g, geo('itFloorRing', () => new THREE.RingGeometry(0.55, 0.68, 20).rotateX(-Math.PI / 2)), M.gold, 0, 0.013, 0).castShadow = false;
+       break;
+     }
+     case 'colonne': {

@@ -1,0 +1,34 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -183,13 +183,27 @@
+         add(g, geo('itFloorGoldZ', () => new THREE.BoxGeometry(0.045, 0.02, 3.4)), M.gold, s * 1.62, 0.015, 0);
+       }
+       add(g, geo('itFloorRing', () => new THREE.RingGeometry(0.55, 0.68, 20).rotateX(-Math.PI / 2)), M.gold, 0, 0.013, 0).castShadow = false;
++      add(g, geo('itFloorRing2', () => new THREE.RingGeometry(0.88, 0.93, 24).rotateX(-Math.PI / 2)), M.stoneDark, 0, 0.013, 0).castShadow = false;
++      add(g, geo('itFloorEmblem', () => new THREE.OctahedronGeometry(0.34, 0).rotateX(-Math.PI / 2)), M.gold, 0, 0.014, 0, 0, 0, 0, 1, 0.035, 1).castShadow = false;
+       break;
+     }
+     case 'colonne': {
+-      add(g, geo('itColBase', () => { const c = new THREE.CylinderGeometry(0.72, 0.82, 0.35, 10); c.translate(0, 0.175, 0); scaleCylUV(c, 2, 0.3); return c; }), M.stoneDark);
+-      add(g, geo('itColShaft', () => { const c = new THREE.CylinderGeometry(0.42, 0.5, 3.5, 12); c.translate(0, 2.1, 0); scaleCylUV(c, 2.2, 2.8); return c; }), M.stone);
+-      add(g, geo('itColCap', () => { const c = new THREE.CylinderGeometry(0.78, 0.48, 0.42, 10); c.translate(0, 4.06, 0); scaleCylUV(c, 2, 0.4); return c; }), M.stoneDark);
+-      add(g, geo('itColTop', () => { const b = new THREE.BoxGeometry(1.5, 0.22, 1.5); scaleBoxUV(b, 0.4, 0.2); return b; }), M.stoneDark, 0, 4.38, 0);
++      add(g, geo('itColPlinth', () => { const b = new THREE.BoxGeometry(1.55, 0.18, 1.55); b.translate(0, 0.09, 0); scaleBoxUV(b, 0.45, 0.15); return b; }), M.stoneDark);
++      add(g, geo('itColBase', () => { const c = new THREE.CylinderGeometry(0.72, 0.82, 0.35, 12); c.translate(0, 0.355, 0); scaleCylUV(c, 2, 0.3); return c; }), M.stoneDark);
++      add(g, geo('itColBaseRing', () => { const t = new THREE.TorusGeometry(0.62, 0.08, 6, 16); t.rotateX(Math.PI / 2); return t; }), M.gold, 0, 0.6, 0);
++      add(g, geo('itColShaft', () => { const c = new THREE.CylinderGeometry(0.42, 0.5, 3.3, 14); c.translate(0, 2.2, 0); scaleCylUV(c, 2.2, 2.6); return c; }), M.stone);
++      // cannelures et anneaux de pierre
++      for (let i = 0; i < 8; i++) {
++        const a = i * Math.PI / 4;
++        add(g, geo('itColFlute', () => { const c = new THREF.CylinderGeometry(0.055, 0.075, 3.05, 6); c.translate(0, 2.2, 0); return c; }), M.stoneDark, Math.sin(a) * 0.455, 0, Math.cos(a) * 0.455);
++      }
++      add(g, geo('itColBelt', () => { const c = new THREE.CylinderGeometry(0.52, 0.52, 0.18, 14); c.translate(0, 2.18, 0); scaleCylUV(c, 2.2, 0.2); return c; }), M.stoneDark);
++      add(g, geo('itColBeltGold', () => { const t = new THREE.TorusGeometry(0.505, 0.055, 6, 18); t.rotateX(Math.PI / 2); return t; }), M.gold, 0, 2.18, 0);
++      add(g, geo('itColCap', () => { const c = new THREF.CylinderGeometry(0.82, 0.48, 0.42, 12); c.translate(0, 4.04, 0); scaleCylUV(c, 2, 0.4); return c; }), M.stoneDark);
++      add(g, geo('itColCapGold', () => { const t = new THREE.TorusGeometry(0.72, 0.065, 6, 18); t.rotateX(Math.PI / 2); return t; }), M.gold, 0, 3.86, 0);
++      for (const s of [-1, 1]) add(g, geo('itColVolute', () => new THREE.SphereGeometry(0.15, 10, 8)), M.gold, s * 0.7, 4.18, 0);
++      add(g, geo('itColTop', () => { const b = new THREE.BoxGeometry(1.62, 0.24, 1.62); scaleBoxUV(b, 0.4, 0.2); return b; }), M.stoneDark, 0, 4.4, 0);
++      add(g, geo('itColTopGold', () => { const b = new THREE.BoxGeometry(1.34, 0.07, 1.34); return b; }), M.gold, 0, 4.55, 0);
+       break;
+     }
+     case 'torche': {
