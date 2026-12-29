@@ -1,0 +1,61 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -262,6 +262,58 @@
+     ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 3; ctx.strokeRect(22, 22, W - 44, H - 44);
+     // couronne et épée
+     ctx.fillStyle = '#f0c66a';
++    ctx.beginPath(); ctx.moveTo(W / 2 - 30, 94); ctx.lineTo(W / 2 - 30, 58); ctx.lineTo(W / 2 - 14, 76); ctx.lineTo(W / 2, 48); ctx.lineTo(W / 2 + 14, 76); ctx.lineTo(W / 2 + 30, 58); ctx.lineTo(W / 2 + 30, 94); ctx.closePath(); ctx.fill();
++    ctx.fillRect(W / 2 - 6, 112, 12, 94); ctx.fillRect(W / 2 - 26, 148, 52, 9);
++    ctx.beginPath(); ctx.moveTo(W / 2 - 16, 178); ctx.lineTo(W / 2 + 16, 178); ctx.lineTo(W / 2, 204); ctx.closePath(); ctx.fill();
++    ctx.fillStyle = '#b3263a'; ctx.beginPath(); ctx.arc(W / 2, 78, 7, 0, Math.PI * 2); ctx.fill();
++    // pointe en fanon
++    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(0, H - 26); ctx.lineTo(W / 2, H); ctx.lineTo(W, H - 26); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
++  });
++  const straw = mk(256, 256, (ctx, W, H) => {
++    ctx.strokeStyle = '#d7b25c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
++    for (let i = 0; i < 46; i++) {
++      const x = 30 + ((i * 47) % (W - 60)), y = 30 + ((i * 73) % (H - 60));
++      const a = ((i * 31) % 180) * Math.PI / 180;
++      ctx.strokeStyle = i % 3 ? 'rgba(215,178,92,0.85)' : 'rgba(160,122,58,0.8)';
++      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 34, y + Math.sin(a) * 34); ctx.stroke();
++    }
++  }, true);
++  const T = { rugRed: rug('#5d111a', '#7c1622', '#a52a2a'), rugBlue: rug('#162a50', '#25437a', '#3b6ab0'), runner, stoneRug, bannerRed: banner('#7c1622', '#e0b04a'), bannerBlue: banner('#1d3a6b', '#e0b04a'), straw };
++  const sm = (map, extra) => new THREE.MeshStandardMaterial(Object.assign({ map, roughness: 0.92, metalness: 0.0 }, extra || {}));
++  const M2 = {
++    rugRed: sm(T.rugRed), rugBlue: sm(T.rugBlue), runner: sm(T.runner), stoneRug: sm(T.stoneRug),
++    bannerRed: sm(T.bannerRed, { side: THREE.DoubleSide }), bannerBlue: sm(T.bannerBlue, { side: THREE.DoubleSide }),
++    straw: sm(T.straw, { transparent: true, alphaTest: 0.12, depthWrite: false })
++  };
++  decoCache = { tex: T, mat: M2 };
++  return decoCache;
++}
++
++const dPlane = () => geo('decorFlatPlane', () => { const p = new THREE.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; });
++const dUpPlane = () => geo('decorUpPlane', () => new THREE.PlaneGeometry(1, 1));
++const dBox = () => geo('decorUnitBox', () => new THREE.BoxGeometry(1, 1, 1));
++const dSphere = () => geo('decorUnitSphere', () => new THREE.SphereGeometry(1, 10, 8));
++const dCyl = () => geo('decorUnitCyl', () => new THREE.CylinderGeometry(1, 1, 1, 10));
++const dCone = () => geo('decorUnitCone', () => { const c = new THREE.ConeGeometry(1, 1, 8); c.translate(0, 0.5, 0); return c; });
++const dOcta = () => geo('decorUnitOcta', () => new THREE.OctahedronGeometry(1, 0));
++const dTorus = () => geo('decorUnitTorus', () => { const t = new THREE.TorusGeometry(1, 0.06, 6, 20); t.rotateX(Math.PI / 2); return t; });
++const dCircle = () => geo('decorUnitCircle', () => { const c = new THREE.CircleGeometry(1, 20); c.rotateX(-Math.PI / 2); return c; });
++const dIco = () => geo('decorUnitIco', () => new THREE.IcosahedronGeometry(1, 1));
++
++function flat(group, geoM, mat, x, y, z, sx, sz, rotY = 0, shadow = false) {
++  const m = new THREE.Mesh(geoM, mat);
++  m.position.set(x, y, z); m.rotation.y = rotY; m.scale.set(sx, 1, sz);
++  m.receiveShadow = true; m.castShadow = shadow;
++  group.add(m); return m;
++}
++function bar(group, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
++  const m = new THREE.Mesh(dBox(), mat);
++  m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz);
++  m.castShadow = false; m.receiveShadow = true; group.add(m); return m;
++}
++function addRug(group, mat, x, z, w, d, y = 0.038) {
++  return flat(group, dPlane(), mat, x, y, z, w, d, 0, false);
++}
+ }
+ 
+ export function buildDungeon(rooms, grid, M) {
