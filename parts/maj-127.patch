@@ -1,0 +1,43 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -641,6 +641,40 @@
+     }
+     case 'bibliotheque': {
+       const back = add(g, geo('itLibBack', () => new THREE.BoxGeometry(1.8, 2.4, 0.12)), M.woodDark, 0, 1.2, -0.24); back.receiveShadow = true;
++      for (const s of [-1, 1]) add(g, geo('itLibSide', () => new THREE.BoxGeometry(0.14, 2.4, 0.6)), M.wood, s * 0.83, 1.2, 0);
++      for (const yy of [0.07, 2.33]) { const b = add(g, geo('itLibTop', () => new THREE.BoxGeometry(1.8, 0.14, 0.62)), M.woodDark, 0, yy, 0); b.castShadow = false; }
++      const bookGeo = geo('itLibBook', () => new THREE.BoxGeometry(0.14, 0.4, 0.36));
++      const mats = [M.cloth, M.clothBlue, M.leavesDeep, M.bone, M.wood, M.gold];
++      const shelves = [0.16, 0.74, 1.32, 1.9];
++      for (let si = 0; si < shelves.length; si++) {
++        const yy = shelves[si];
++        if (si > 0) { const sh = add(g, geo('itLibShelf', () => new THREE.BoxGeometry(1.66, 0.08, 0.55)), M.wood, 0, yy - 0.06, 0); sh.castShadow = false; }
++        for (let i = 0; i < 8; i++) { const b = add(g, bookGeo, mats[(i * 2 + si * 3) % mats.length], -0.66 + i * 0.19 + ((i + si) % 2) * 0.015, yy + 0.16, 0.01); b.scale.set(0.85 + ((i + si) % 3) * 0.12, 0.78 + ((i * 3 + si) % 4) * 0.09, 1); b.castShadow = false; }
++      }
++      const crest = add(g, geo('itLibCrest', () => new THREE.OctahedronGeometry(0.13, 0)), M.gold, 0, 2.45, 0.12, 0, 0, Math.PI / 4, 1, 1.25, 0.4); crest.castShadow = false;
++      break;
++    }
++    case 'table': {
++      const top = add(g, geo('itTableTop', () => { const b = new THREE.BoxGeometry(2.0, 0.14, 1.0); scaleBoxUV(b, 0.6, 0.35); return b; }), M.wood, 0, 0.95, 0); top.receiveShadow = true;
++      for (const x of [-0.82, 0.82]) for (const z of [-0.36, 0.36]) add(g, geo('itTableLeg', () => new THREE.BoxGeometry(0.16, 0.9, 0.16)), M.woodDark, x, 0.45, z);
++      for (const z of [-0.4, 0.4]) { const ap = add(g, geo('itTableApron', () => new THREE.BoxGeometry(1.7, 0.12, 0.08)), M.woodDark, 0, 0.82, z); ap.castShadow = false; }
++      const gold = add(g, geo('itTableTrim', () => new THREE.BoxGeometry(2.04, 0.035, 1.04)), M.gold, 0, 1.03, 0); gold.castShadow = false;
++      break;
++    }
++    case 'chaise': {
++      const seat = add(g, geo('itChairSeat', () => new THREE.BoxGeometry(0.68, 0.12, 0.68)), M.wood, 0, 0.58, 0); seat.receiveShadow = true;
++      const cushion = add(g, geo('itChairCushion', () => new THREE.BoxGeometry(0.56, 0.09, 0.56)), M.cloth, 0, 0.69, 0); cushion.castShadow = false;
++      for (const x of [-0.27, 0.27]) for (const z of [-0.27, 0.27]) add(g, geo('itChairLeg', () => new THREE.BoxGeometry(0.09, 0.56, 0.09)), M.woodDark, x, 0.28, z);
++      for (const x of [-0.27, 0.27]) add(g, geo('itChairPost', () => new THREE.BoxGeometry(0.09, 1.0, 0.09)), M.woodDark, x, 1.1, -0.3);
++      for (const yy of [0.95, 1.16, 1.38]) { const sl = add(g, geo('itChairSlat', () => new THREE.BoxGeometry(0.62, 0.12, 0.07)), M.wood, 0, yy, -0.3); sl.castShadow = false; }
++      const fin = add(g, geo('itChairFinial', () => new THREE.SphereGeometry(0.08, 8, 6)), M.gold, 0, 1.64, -0.3); fin.castShadow = false;
++      break;
++    }
++    case 'statue': {
++      add(g, geo('itStatBase', () => new THREE.BoxGeometry(1.12, 0.12, 1.12)), M.stoneDark, 0, 0.06, 0);
++      add(g, geo('itStatPed', () => new THREE.BoxGeometry(0.92, 0.5, 0.92)), M.stoneDark, 0, 0.37, 0);
++      add(g, geo('itStatBody', () => new THREE.CylinderGeometry(0.26, 0.44, 1.2, 10)), M.stone, 0, 1.22, 0);
++      const chest = add(g, geo('itStatChest', () => new THREE.SphereGeometry(0.36, 10, 8)), M.stone, 0, 1.62, 0.04); chest.scale.set(1.05, 0.8, 0.78);
+     default: {
+       // élément inconnu : simple cube de pierre pour ne jamais casser l'éditeur
+       add(g, geo('itFallback', () => new THREE.BoxGeometry(1, 1, 1)), M.stone, 0, 0.5, 0);

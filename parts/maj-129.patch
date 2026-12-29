@@ -1,0 +1,21 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -702,6 +702,18 @@
+         const boot = add(g, geo('itArmBoot', () => new THREE.BoxGeometry(0.24, 0.2, 0.36)), M.darkMetal, s * 0.18, 0.15, 0.05); boot.castShadow = false;
+       }
+       const cape = add(g, geo('itArmCape', () => new THREE.PlaneGeometry(0.78, 1.25)), M.cloth, 0, 1.28, -0.3); cape.castShadow = false;
++      const belt = add(g, geo('itArmBelt', () => new THREE.BoxGeometry(0.68, 0.09, 0.46)), M.gold, 0, 1.12, 0); belt.castShadow = false;
++      break;
++    }
++    case 'drapeau': {
++      add(g, geo('itFlagBase', () => new THREE.CylinderGeometry(0.28, 0.34, 0.12, 10)), M.woodDark, 0, 0.06, 0);
++      add(g, geo('itFlagPole', () => new THREE.CylinderGeometry(0.05, 0.065, 2.7, 8)), M.woodDark, 0, 1.41, 0);
++      const cap = add(g, geo('itFlagCap', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gold, 0, 2.8, 0); cap.castShadow = false;
++      const cloth = add(g, geo('itFlagCloth', () => { const p = new THREE.PlaneGeometry(1.25, 0.8); p.translate(0.625, 0, 0); return p; }), meshMat(PT.flag, { side: THREE.DoubleSide }), 0.05, 2.22, 0);
++      cloth.castShadow = false; cloth.receiveShadow = true;
++      g.userData.cloth = cloth;
++      break;
++    }
+     default: {
+       // élément inconnu : simple cube de pierre pour ne jamais casser l'éditeur
+       add(g, geo('itFallback', () => new THREE.BoxGeometry(1, 1, 1)), M.stone, 0, 0.5, 0);

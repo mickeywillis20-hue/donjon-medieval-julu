@@ -1,0 +1,36 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -675,6 +675,33 @@
+       add(g, geo('itStatPed', () => new THREE.BoxGeometry(0.92, 0.5, 0.92)), M.stoneDark, 0, 0.37, 0);
+       add(g, geo('itStatBody', () => new THREE.CylinderGeometry(0.26, 0.44, 1.2, 10)), M.stone, 0, 1.22, 0);
+       const chest = add(g, geo('itStatChest', () => new THREE.SphereGeometry(0.36, 10, 8)), M.stone, 0, 1.62, 0.04); chest.scale.set(1.05, 0.8, 0.78);
++      for (const s of [-1, 1]) { const sh = add(g, geo('itStatShoulder', () => new THREE.SphereGeometry(0.2, 8, 6)), M.stoneDark, s * 0.38, 1.66, 0); sh.scale.set(1.1, 0.8, 0.95); }
++      add(g, geo('itStatHead', () => new THREE.SphereGeometry(0.24, 10, 8)), M.stone, 0, 2.03, 0.03);
++      const helm = add(g, geo('itStatHelm', () => new THREE.CylinderGeometry(0.18, 0.28, 0.24, 10)), M.steel, 0, 2.22, 0.02); helm.castShadow = false;
++      const crest = add(g, geo('itStatCrest', () => { const c = new THREE.ConeGeometry(0.09, 0.38, 6); return c; }), M.gold, 0, 2.48, -0.02, -0.25, 0, 0); crest.castShadow = false;
++      const shield = add(g, geo('itStatShield', () => new THREE.CylinderGeometry(0.32, 0.32, 0.09, 14)), M.steel, -0.34, 1.42, 0.26, Math.PI / 2, 0, 0.12); shield.castShadow = false;
++      const boss = add(g, geo('itStatBoss', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gold, -0.34, 1.42, 0.33, 0, 0, 0, 1, 1, 0.6); boss.castShadow = false;
++      add(g, geo('itStatBlade', () => new THREE.BoxGeometry(0.09, 1.25, 0.04)), M.steel, 0.42, 1.24, 0.27);
++      const guard = add(g, geo('itStatGuard', () => new THREE.BoxGeometry(0.36, 0.08, 0.08)), M.gold, 0.42, 1.9, 0.27); guard.castShadow = false;
++      break;
++    }
++    case 'armure': {
++      add(g, geo('itArmBase', () => new THREE.BoxGeometry(0.66, 0.1, 0.66)), M.woodDark, 0, 0.05, 0);
++      add(g, geo('itArmPole', () => new THREE.BoxGeometry(0.12, 1.0, 0.12)), M.woodDark, 0, 0.6, 0);
++      const torso = add(g, geo('itArmTorso', () => new THREE.BoxGeometry(0.64, 0.62, 0.42)), M.steel, 0, 1.42, 0); torso.castShadow = true;
++      const plate = add(g, geo('itArmPlate', () => new THREE.BoxGeometry(0.48, 0.22, 0.46)), M.iron, 0, 1.2, 0.02); plate.castShadow = false;
++      for (const s of [-1, 1]) { const pd = add(g, geo('itArmPauldron', () => new THREE.SphereGeometry(0.25, 9, 7)), M.steel, s * 0.43, 1.66, 0); pd.scale.set(1.0, 0.72, 1.05); pd.castShadow = false; }
++      add(g, geo('itArmHelm', () => new THREE.SphereGeometry(0.28, 12, 9)), M.iron, 0, 1.95, 0.02);
++      const visor = add(g, geo('itArmVisor', () => new THREE.BoxGeometry(0.42, 0.1, 0.32)), M.darkMetal, 0, 1.95, 0.16); visor.castShadow = false;
++      const slit = add(g, geo('itArmSlit', () => new THREE.BoxGeometry(0.34, 0.035, 0.05)), M.eyeRed, 0, 1.95, 0.33); slit.castShadow = false;
++      const plume = add(g, geo('itArmPlume', () => { const c = new THREE.ConeGeometry(0.1, 0.42, 6); return c; }), M.cloth, 0, 2.34, -0.03, -0.2, 0, 0); plume.castShadow = false;
++      const chest = add(g, geo('itArmCrest', () => new THREE.OctahedronGeometry(0.12, 0)), M.gold, 0, 1.47, 0.24, 0, 0, Math.PI / 4, 1, 1.3, 0.4); chest.castShadow = false;
++      for (const s of [-1, 1]) {
++        const arm = add(g, geo('itArmArm', () => new THREE.CylinderGeometry(0.1, 0.12, 0.6, 8)), M.iron, s * 0.48, 1.3, 0, 0, 0, s * 0.16); arm.castShadow = false;
++        add(g, geo('itArmLeg', () => new THREE.BoxGeometry(0.2, 0.7, 0.24)), M.iron, s * 0.18, 0.5, 0);
++        const boot = add(g, geo('itArmBoot', () => new THREE.BoxGeometry(0.24, 0.2, 0.36)), M.darkMetal, s * 0.18, 0.15, 0.05); boot.castShadow = false;
++      }
++      const cape = add(g, geo('itArmCape', () => new THREE.PlaneGeometry(0.78, 1.25)), M.cloth, 0, 1.28, -0.3); cape.castShadow = false;
+     default: {
+       // élément inconnu : simple cube de pierre pour ne jamais casser l'éditeur
+       add(g, geo('itFallback', () => new THREE.BoxGeometry(1, 1, 1)), M.stone, 0, 0.5, 0);
