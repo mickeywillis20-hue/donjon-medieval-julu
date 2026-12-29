@@ -1,0 +1,10 @@
+--- a/index.html
++++ b/index.html
+@@ -109,6 +109,7 @@
+         <li><b>Caméra</b> : glisse un doigt sur la moitié droite, à côté du bouton ⚔️, même pendant que tu marches. Deux doigts à droite : zoomer.</li>
+         <li><b>Bouton ⚔️</b> en bas à droite : garde le doigt posé pour enchaîner les coups. Le chevalier vise le monstre le plus proche. Le bouton s'allume quand un coup touche.</li>
+         <li><b>Murs transparents</b> : quand un mur cache le chevalier, il devient transparent.</li>
++        <li>🚪 <b>Portes</b> : les portes à deux battants sont fermées au repos. Elles s'ouvrent toutes seules quand le chevalier approche, puis se referment derrière lui.</li>
+         <li>🛡️ Bouclier : réduit les dégâts des monstres. 🧪 Potion : rend 35 points de vie. 🗡️ Une lame dorée se cache dans un coffre : dégâts doublés.</li>
+         <li>💀 Le squelette se relève une fois. 🏹 L'archer squelette tire de loin. 👺 Le gardien gobelin lâche une clé en tombant.</li>
+         <li>Sur ordinateur : clavier ZQSD / WASD ou flèches, Espace pour attaquer, souris pour la caméra. Une manette marche aussi (stick gauche, bouton A ou gâchette droite).</li>

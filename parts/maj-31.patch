@@ -1,0 +1,41 @@
+--- a/js/main.js
++++ b/js/main.js
+@@ -1931,6 +1945,23 @@
+   ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.sin(charState.yaw) * 8, hy + Math.cos(charState.yaw) * 8); ctx.stroke();
+ }
+ 
++// ------------------------------------------------------------------ Portes qui s'ouvrent toutes seules
++function updateDoors(dt) {
++  if (!dungeonDoors.length) return;
++  const playing = mode === 'play' && runActive && !paused && !player.dead && !player.won;
++  for (const d of dungeonDoors) {
++    const dist = Math.hypot(charState.pos.x - d.x, charState.pos.z - d.z);
++    const wantOpen = playing && dist < (d.radius || 2.7) ? 1 : 0;
++    const prevOpen = d.open;
++    d.open += (wantOpen - d.open) * Math.min(1, dt * (wantOpen ? 5.5 : 3.4));
++    if (Math.abs(wantOpen - d.open) < 0.004) d.open = wantOpen;
++    const ang = d.open * 1.72;
++    if (d.left) d.left.rotation.y = ang;
++    if (d.right) d.right.rotation.y = -ang;
++    if ((prevOpen < 0.03 && d.open >= 0.03) || (prevOpen > 0.5 && d.open <= 0.5)) audio.sfx('door');
++  }
++}
++
+ // ------------------------------------------------------------------ Murs transparents
+ // Un mur qui passe entre la caméra et le chevalier devient transparent (au lieu de seulement rapprocher la caméra).
+ const _wallRay = new THREE.Raycaster();
+@@ -2006,6 +2037,7 @@
+   updateBeams(dt);
+   updateParticles(dt);
+   updateSelectionRing();
++  updateDoors(dt);
+   updateCamera(dt);
+   updateMinimap(dt);
+   updateWallFade(dt);
+@@ -2678,5 +2710,6 @@
+   get touchCfg() { return touchCfg; },
+   get audioCfg() { return audioCfg; },
+   get maps() { return mapsStore; },
++  get doors() { return dungeonDoors; },
+   setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState, switchMap, saveRun, applySavedRun, shareMapCode, importMapCode
+ };

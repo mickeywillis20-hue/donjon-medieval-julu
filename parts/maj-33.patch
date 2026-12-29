@@ -1,0 +1,10 @@
+--- a/js/audio.js
++++ b/js/audio.js
+@@ -70,6 +70,7 @@
+     case 'trap': noise(0.14, 0.28, 260, 0.7); tone(120, 0.18, 'sawtooth', 0.2, 55); break;
+     case 'win': [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.26, 'triangle', 0.26, 0, i * 0.14); }); break;
+     case 'lose': tone(320, 0.7, 'sawtooth', 0.24, 65); noise(0.4, 0.18, 300, 0.7, 0, 90); break;
++    case 'door': noise(0.28, 0.2, 180, 1.6, 0, 95); tone(95, 0.34, 'sawtooth', 0.11, 60); break;
+     case 'pause': tone(420, 0.1, 'sine', 0.16, 300); break;
+     case 'ui': tone(620, 0.06, 'sine', 0.14); break;
+     default: break;
