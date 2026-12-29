@@ -1,46 +1,41 @@
-name: Publier le Donjon Médiéval
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
-jobs:
-  publier:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Recuperer le depot
-        uses: actions/checkout@v4
-      - name: Preparer le site
-        run: |
-          set -e
-          node tools/make-icons.mjs
-          mkdir -p site
-          cp -r index.html styles.css js manifest.webmanifest sw.js icon.svg icons site/
-          cat parts/main-1.txt parts/main-2.txt parts/main-3.txt > site/js/main.js
-          for p in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89; do patch -p1 -d site < parts/maj-$p.patch; done
-          node --input-type=module --check < site/js/main.js
-          ls -la site
-      - name: Preparer Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Envoyer le site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - name: Publier
-        id: deployment
-        uses: actions/deploy-pages@v4
+--- a/js/main.js
++++ b/js/main.js
+@@ -2896,6 +2896,21 @@
+     applyTouchUI(); saveTouch();
+     toast(touchCfg.calm ? 'Mode sans clignotement activé.' : 'Mode sans clignotement coupé.');
+   });
++  if (ui.tTextSize) ui.tTextSize.addEventListener('input', () => {
++    touchCfg.textScale = clamp(+ui.tTextSize.value, 85, 130);
++    applyTouchUI(); saveTouch();
++  });
++  if (ui.chkContrast) ui.chkContrast.addEventListener('change', () => {
++    touchCfg.contrast = !!ui.chkContrast.checked;
++    applyTouchUI(); saveTouch();
++    toast(touchCfg.contrast ? 'Murs en contraste élevé activés.' : 'Contraste normal rétabli.');
++  });
++  if (ui.btnMute) ui.btnMute.addEventListener('click', () => {
++    audioCfg.muted = !audioCfg.muted;
++    applyAudioUI(); saveAudioCfg(); audio.unlock();
++    if (!audioCfg.muted) audio.sfx('ui');
++    toast(audioCfg.muted ? '🔇 Son coupé.' : '🔊 Son rétabli.');
++  });
+ 
+   // Qualité et menu des 12 effets
+   ui.selQuality.addEventListener('change', () => {
+@@ -2908,7 +2923,7 @@
+   });
+   ui.btnQuality.addEventListener('click', () => {
+     ui.qualityPanel.classList.toggle('hidden');
+-    if (!ui.qualityPanel.classList.contains('hidden')) { updateFxIndicators(); renderSlots(); updateMetaUI(); }
++    if (!ui.qualityPanel.classList.contains('hidden')) { updateFxIndicators(); renderSlots(); updateMetaUI(); renderRecords(); }
+   });
+   ui.fxClose.addEventListener('click', () => ui.qualityPanel.classList.add('hidden'));
+   ui.qualityPanel.addEventListener('click', (e) => { if (e.target === ui.qualityPanel) ui.qualityPanel.classList.add('hidden'); });
+@@ -3247,5 +3262,7 @@
+   get tutorial() { return { done: tutorialDone, step: tutorialStep }; },
+   get runSlot() { return runSlot; },
+   get undoCount() { return undoStack.length; },
++  get records() { return records; },
++  get dx() { return { shield: hurtShield, tele: bossTele }; },
+   setMode, addItem, removeEntry, selectItem, saveNow, resetMap, resetRun, cameraState, switchMap, saveRun, applySavedRun, shareMapCode, importMapCode, saveSlot, loadSlot, renderSlots, undoMap, redoMap, copySelected, pasteCopied, randomMap, buyUpgrade
+ };
