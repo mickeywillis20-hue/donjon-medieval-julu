@@ -34,7 +34,6 @@
        break;
      }
 @@ -416,6 +428,13 @@
-       add(g, geo('itExitCrystal', () => new THREE.OctahedronGeometry(0.2, 0)), M.crystal, 1.55, 3.65, 0).castShadow = false;
        disc.castShadow = false; disc.receiveShadow = false;
        add(g, geo('itExitCrystal', () => new THREE.OctahedronGeometry(0.2, 0)), M.crystal, -1.55, 3.65, 0).castShadow = false;
        add(g, geo('itExitCrystal', () => new THREE.OctahedronGeometry(0.2, 0)), M.crystal, 1.55, 3.65, 0).castShadow = false;
