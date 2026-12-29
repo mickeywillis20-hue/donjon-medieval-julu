@@ -26,6 +26,7 @@ jobs:
       - name: Preparer le site
         run: |
           set -e
+          node tools/make-icons.mjs
           mkdir -p site
           cp -r index.html styles.css js manifest.webmanifest sw.js icon.svg icons site/
           cat parts/main-1.txt parts/main-2.txt parts/main-3.txt > site/js/main.js
