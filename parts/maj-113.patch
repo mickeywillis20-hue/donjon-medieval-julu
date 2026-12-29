@@ -1,0 +1,15 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -309,7 +309,11 @@
+   const M2 = {
+     rugRed: sm(T.rugRed), rugBlue: sm(T.rugBlue), runner: sm(T.runner), stoneRug: sm(T.stoneRug),
+     bannerRed: sm(T.bannerRed, { side: THREE.DoubleSide }), bannerBlue: sm(T.bannerBlue, { side: THREE.DoubleSide }),
+-    straw: sm(T.straw, { transparent: true, alphaTest: 0.12, depthWrite: false })
++    straw: sm(T.straw, { transparent: true, alphaTest: 0.12, depthWrite: false }),
++    web: sm(T.web, { transparent: true, alphaTest: 0.06, depthWrite: false, side: THREE.DoubleSide, opacity: 0.9 }),
++    moss: sm(T.moss, { transparent: true, alphaTest: 0.18, depthWrite: false }),
++    puddle: new THREE.MeshStandardMaterial({ color: 0x1b3038, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.62, depthWrite: false }),
++    dustMat: new THREE.PointsMaterial({ map: T.dust, color: 0xffe6c0, size: 0.075, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true })
+   };
+   decoCache = { tex: T, mat: M2 };
+   return decoCache;

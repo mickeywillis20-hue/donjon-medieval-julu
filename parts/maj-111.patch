@@ -1,0 +1,11 @@
+--- a/js/catalog.js
++++ b/js/catalog.js
+@@ -73,7 +73,7 @@
+ ];
+ 
+ // Hauteur par défaut de certains éléments quand on les pose depuis la palette (en mètres)
+-export const DEFAULT_Y = { portrait: 1.5, tapisserie: 0.2, toile: 1.4, chauve_souris: 1.9, vitrail: 0.0 };
++export const DEFAULT_Y = { portrait: 1.5, tapisserie: 0.2, toile: 1.4, chauve_souris: 1.9, vitrail: 0.0, banniere: 2.8, lustre: 5.0 };
+ 
+ // Points de vie, dégâts et vitesse des créatures (utilisés par le mode jeu)
+ export const CREATURE_STATS = {

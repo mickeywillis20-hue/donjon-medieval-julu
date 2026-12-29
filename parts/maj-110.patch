@@ -1,11 +1,23 @@
---- a/.github/workflows/publier.yml
-+++ b/.github/workflows/publier.yml
-@@ -30,7 +30,7 @@
-           mkdir -p site
-           cp -r index.html styles.css js manifest.webmanifest sw.js icon.svg icons site/
-           cat parts/main-1.txt parts/main-2.txt parts/main-3.txt > site/js/main.js
--          for p in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89; do patch -p1 -d site < parts/maj-$p.patch; done
-+          for p in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110; do patch -p1 -d site < parts/maj-$p.patch; done
-           node --input-type=module --check < site/js/main.js
-           ls -la site
-       - name: Preparer Pages
+--- a/js/catalog.js
++++ b/js/catalog.js
+@@ -29,6 +29,20 @@
+   portrait:   { label: 'Portrait',   emoji: '🖼️', radius: 0.9, cat: 'decor' },
+   tapisserie: { label: 'Tapisserie', emoji: '🏴', radius: 1.0, cat: 'decor' },
+   vitrail:    { label: 'Vitrail',    emoji: '🪟', radius: 2.2, cat: 'decor' },
++  // --- Décors animés et mobilier (ajoutés à la palette) ---
++  tapis:       { label: 'Tapis rouge',   emoji: '🧶', radius: 1.5, cat: 'decor' },
++  banniere:    { label: 'Bannière murale', emoji: '🚩', radius: 1.0, cat: 'decor' },
++  lustre:      { label: 'Lustre',        emoji: '🕯️', radius: 1.2, cat: 'decor' },
++  candelabre:  { label: 'Candélabre',    emoji: '🕯️', radius: 0.7, cat: 'decor', solid: 0.35 },
++  rocher:      { label: 'Rocher',        emoji: '🪨', radius: 1.1, cat: 'decor', solid: 0.8 },
++  cristal:     { label: 'Cristal',       emoji: '💎', radius: 0.8, cat: 'decor', solid: 0.35 },
++  fontaine:    { label: 'Fontaine',      emoji: '⛲', radius: 1.4, cat: 'decor', solid: 1.0 },
++  bibliotheque:{ label: 'Bibliothèque',  emoji: '📚', radius: 1.2, cat: 'decor', solid: 0.8 },
++  table:       { label: 'Table',         emoji: '🪵', radius: 1.2, cat: 'decor', solid: 0.75 },
++  chaise:      { label: 'Chaise',        emoji: '🪑', radius: 0.6, cat: 'decor', solid: 0.4 },
++  statue:      { label: 'Statue',        emoji: '🗿', radius: 0.9, cat: 'decor', solid: 0.6 },
++  armure:      { label: 'Armure',        emoji: '🛡️', radius: 0.8, cat: 'decor', solid: 0.5 },
++  drapeau:     { label: 'Drapeau',       emoji: '🚩', radius: 0.7, cat: 'decor', solid: 0.25 },
+   // --- Trésors et fin de niveau ---
+   coffre:     { label: 'Coffre',     emoji: '🧰', radius: 0.8, cat: 'tresor', solid: 0.5 },
+   cle:        { label: 'Clé',        emoji: '🔑', radius: 0.5, cat: 'tresor' },
