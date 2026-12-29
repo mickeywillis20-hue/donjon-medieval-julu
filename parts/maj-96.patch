@@ -1,0 +1,58 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -590,3 +590,55 @@
+       addBanner(group, M, D.bannerBlue, x1 + 0.38, 3.02, cz, Math.PI / 2);
+       addBanner(group, M, D.bannerBlue, x2 - 0.38, 3.02, cz, -Math.PI / 2);
+       addSconce(group, M, cx, 3.12, z1 + 0.42, 0);
++      addCandelabra(group, M, cx - (w / 2 - 1.35), z2 - 1.35, 0.9);
++      addCandelabra(group, M, cx + (w / 2 - 1.35), z2 - 1.35, 0.9);
++      // petits tas de pièces décoratifs près des candélabres
++      for (const s of [-1, 1]) {
++        const px = cx + s * (w / 2 - 2.2), pz = z2 - 1.9;
++        for (let i = 0; i < 4; i++) { const co = new THREE.Mesh(dCyl(), M.gold); co.scale.set(0.13, 0.03, 0.13); co.position.set(px + (i - 1.5) * 0.15, 0.04 + (i % 2) * 0.03, pz + ((i * 3) % 4 - 1.5) * 0.11); co.castShadow = false; group.add(co); }
++        const pile = new THREE.Mesh(dSphere(), M.gold); pile.scale.set(0.3, 0.15, 0.3); pile.position.set(px, 0.14, pz); group.add(pile);
++      }
++    } else if (type === 'couloir') {
++      const alongX = w >= d;
++      addRug(group, D.runner, cx, cz, alongX ? w - 1.5 : 2.2, alongX ? 2.2 : d - 1.5);
++    } else if (type === 'escalier') {
++      addSconce(group, M, cx - w * 0.27, 3.15, z1 + 0.42, 0);
++      addSconce(group, M, cx + w * 0.27, 3.15, z1 + 0.42, 0);
++      addCandelabra(group, M, cx - (w / 2 - 1.05), z2 - 1.05, 0.75);
++    } else if (type === 'cachot') {
++      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
++        flat(group, dPlane(), D.straw, cx + sx * (w / 2 - 2.0), 0.04, cz + sz * (d / 2 - 2.0), 2.9, 2.9, sx * 0.35 + sz * 0.2);
++        addChain(group, M, cx + sx * (w / 2 - 1.35), cz + sz * (d / 2 - 1.35), 4.55, 2.0 + (sx + sz) * 0.15);
++      }
++      flat(group, dCircle(), M.floorWet, cx + 1.3, 0.043, cz - 0.9, 1.25, 0.8, 0.5);
++      flat(group, dCircle(), M.floorWet, cx - 1.8, 0.043, cz + 1.4, 0.95, 0.65, -0.4);
++      addSconce(group, M, cx, 3.12, z1 + 0.42, 0);
++      addSconce(group, M, cx, 3.12, z2 - 0.42, Math.PI);
++      // grille de fer scellée dans le mur ouest
++      for (let i = -2; i <= 2; i++) bar(group, M.darkMetal, x1 + 0.37, 2.25, cz + i * 0.42, 0.08, 2.15, 0.1);
++      bar(group, M.darkMetal, x1 + 0.37, 1.2, cz, 0.1, 0.13, 2.5);
++      bar(group, M.darkMetal, x1 + 0.37, 3.3, cz, 0.1, 0.13, 2.5);
++    } else if (type === 'lagune') {
++      // rochers, cristaux luisants, nénuphars et roseaux sur le pourtour de l'eau
++      const corners = [[x1 + 1.4, z1 + 1.4], [x2 - 1.4, z1 + 1.4], [x1 + 1.4, z2 - 1.4], [x2 - 1.4, z2 - 1.4]];
++      corners.forEach(([px, pz], i) => {
++        for (let k = 0; k < 3; k++) {
++          const rock = new THREE.Mesh(dIco(), M.rock);
++          const rx = px + (k - 1) * 0.75 * (i % 2 ? -1 : 1), rz = pz + ((k * 2) % 3 - 1) * 0.55;
++          rock.position.set(rx, -0.02 + (k === 1 ? 0.18 : 0.05), rz); rock.rotation.set(k * 0.7, i * 1.1, k * 0.5);
++          const s = 0.42 + ((i + k) % 3) * 0.14; rock.scale.set(s * 1.25, s * 0.8, s);
++          rock.castShadow = true; rock.receiveShadow = true; group.add(rock);
++        }
++        if (i % 2 === 0) {
++          for (let k = 0; k < 3; k++) {
++            const cr = new THREE.Mesh(dOcta(), M.crystal);
++            cr.position.set(px + (k - 1) * 0.28, 0.27 + (k === 1 ? 0.18 : 0), pz - 0.55 + k * 0.16);
++            cr.rotation.set(0.15 * k, i + k * 0.7, 0.25 * (k - 1));
++            cr.scale.set(0.16, 0.42 + k * 0.1, 0.16); cr.castShadow = false; group.add(cr);
++          }
++        }
++      });
++      const pads = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]];
++      pads.forEach(([sx, sz], i) => {
++        const px = cx + sx * (w / 2 - 3.0) + (i % 2 ? 0.8 : -0.6), pz = cz + sz * (d / 2 - 2.5) + (i % 3 - 1) * 0.6;
++        flat(group, dCircle(), M.leaves, px, WATER_Y + 0.032, pz, 0.36 + (i % 3) * 0.06, 0.36 + (i % 3) * 0.06, i * 0.7);
