@@ -1,0 +1,20 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -165,6 +165,16 @@
+   return new THREE.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.85, metalness: 0.0 }, extra || {}));
+ }
+ 
++// Bougie + flamme animée (la flamme est stockée pour vaciller dans updatePropsAnim)
++function addCandle(parent, M, x, y, z, sc = 1) {
++  const c = add(parent, geo('itCandleStick', () => new THREE.CylinderGeometry(0.05, 0.06, 0.3, 8)), M.bone, x, y, z, 0, 0, 0, sc, sc, sc);
++  c.castShadow = false;
++  const f = add(parent, geo('itCandleFlame', () => { const g = new THREE.ConeGeometry(0.085, 0.3, 7); g.translate(0, 0.15, 0); return g; }), M.fire, x, y + 0.15 * sc + 0.02, z, 0, 0, 0, sc, sc, sc);
++  f.castShadow = false;
++  f.userData.baseY = f.scale.y;
++  return f;
++}
++
+ // ------------------------------------------------------------------ Fabrique d'un élément
+ export function createItem(type, M) {
+   const info = ITEM_TYPES[type];
+   let g;

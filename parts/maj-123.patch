@@ -1,0 +1,41 @@
+--- a/js/items.js
++++ b/js/items.js
+@@ -127,7 +127,37 @@
+     }
+   });
+ 
+-  propTex = { cobweb, portrait, tapestry, swirl };
++  // Tapis rouge et or
++  const rug = mk(256, 384, (ctx, W, H) => {
++    ctx.fillStyle = '#5d111a'; ctx.fillRect(0, 0, W, H);
++    ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 12; ctx.strokeRect(10, 10, W - 20, H - 20);
++    ctx.strokeStyle = '#1b2a4a'; ctx.lineWidth = 8; ctx.strokeRect(28, 28, W - 56, H - 56);
++    ctx.strokeStyle = '#f0c66a'; ctx.lineWidth = 3; ctx.strokeRect(42, 42, W - 84, H - 84);
++    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(Math.PI / 4);
++    ctx.fillStyle = '#1b2a4a'; ctx.fillRect(-68, -68, 136, 136);
++    ctx.strokeStyle = '#f0c66a'; ctx.lineWidth = 8; ctx.strokeRect(-68, -68, 136, 136);
++    ctx.fillStyle = '#a52a2a'; ctx.fillRect(-36, -36, 72, 72); ctx.restore();
++    ctx.fillStyle = '#f0c66a'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(56 + i * 18, 72, 5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(56 + i * 18, H - 72, 5, 0, Math.PI * 2); ctx.fill(); }
++  });
++  // Bannière murale bleue et or
++  const banner = mk(128, 256, (ctx, W, H) => {
++    ctx.fillStyle = '#1d3a6b'; ctx.fillRect(0, 0, W, H);
++    ctx.strokeStyle = '#e0b04a'; ctx.lineWidth = 8; ctx.strokeRect(7, 7, W - 14, H - 14);
++    ctx.fillStyle = '#f0c66a';
++    ctx.beginPath(); ctx.moveTo(W / 2 - 30, 94); ctx.lineTo(W / 2 - 30, 58); ctx.lineTo(W / 2 - 14, 76); ctx.lineTo(W / 2, 48); ctx.lineTo(W / 2 + 14, 76); ctx.lineTo(W / 2 + 30, 58); ctx.lineTo(W / 2 + 30, 94); ctx.closePath(); ctx.fill();
++    ctx.fillRect(W / 2 - 6, 112, 12, 94); ctx.fillRect(W / 2 - 26, 148, 52, 9);
++    ctx.beginPath(); ctx.moveTo(W / 2 - 16, 178); ctx.lineTo(W / 2 + 16, 178); ctx.lineTo(W / 2, 204); ctx.closePath(); ctx.fill();
++    ctx.fillStyle = '#b3263a'; ctx.beginPath(); ctx.arc(W / 2, 78, 7, 0, Math.PI * 2); ctx.fill();
++    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.moveTo(0, H - 24); ctx.lineTo(W / 2, H); ctx.lineTo(W, H - 24); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
++  });
++  // Drapeau rouge à chevrons dorés
++  const flag = mk(160, 120, (ctx, W, H) => {
++    ctx.fillStyle = '#7c1622'; ctx.fillRect(0, 0, W, H);
++    ctx.strokeStyle = '#e0b04a'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, W - 12, H - 12);
++    ctx.fillStyle = '#f0c66a';
++    for (let i = 0; i < 3; i++) { const x = 34 + i * 42; ctx.beginPath(); ctx.moveTo(x, 24); ctx.lineTo(x + 24, H / 2); ctx.lineTo(x, H - 24); ctx.lineTo(x + 12, H - 24); ctx.lineTo(x + 36, H / 2); ctx.lineTo(x + 12, 24); ctx.closePath(); ctx.fill(); }
++  });
++  propTex = { cobweb, portrait, tapestry, swirl, rug, banner, flag };
+   return propTex;
+ }
+ 

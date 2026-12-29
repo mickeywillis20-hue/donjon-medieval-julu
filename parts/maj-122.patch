@@ -1,0 +1,21 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -739,5 +739,16 @@
+   for (let i = 0; i < A.banners.length; i++) {
+     const c = A.banners[i], ph = c.userData.phase || (c.userData.phase = i * 1.7 + 0.5);
+     if (calm) { c.rotation.z = 0; c.rotation.x = 0; }
+-  }
+-}
++    else { c.rotation.z = 0.03 * Math.sin(time * 1.05 + ph); c.rotation.x = 0.022 * Math.sin(time * 0.85 + ph * 1.3); }
++  }
++  for (let i = 0; i < A.crystals.length; i++) {
++    const c = A.crystals[i], bs = c.userData.baseScale || (c.userData.baseScale = c.scale.clone());
++    if (calm) c.scale.copy(bs);
++    else { const k = 1 + 0.06 * Math.sin(time * 2.2 + i * 1.1); c.scale.set(bs.x * k, bs.y * (0.98 + 0.04 * Math.sin(time * 1.7 + i)), bs.z * k); }
++  }
++  for (const p of A.dust) {
++    p.rotation.y = time * 0.025 + p.userData.phase;
++    p.position.y = p.userData.baseY + 0.12 * Math.sin(time * 0.35 + p.userData.phase);
++    p.material.opacity = calm ? 0.42 : 0.38 + 0.12 * Math.sin(time * 0.7);
++  }
++}
