@@ -1,0 +1,35 @@
+--- a/index.html
++++ b/index.html
+@@ -195,9 +195,23 @@
+         <input id="t-joy-sens" type="range" min="60" max="180" step="5" value="100" aria-label="Sensibilité du joystick">
+         <span id="v-joy-sens" class="sl-val">100 %</span>
+       </label>
++      <label class="slider-row touch-row">
++        <span class="sl-label">Bouton ⚔️</span>
++        <input id="t-btn-size" type="range" min="80" max="140" step="5" value="100" aria-label="Taille du bouton attaque">
++        <span id="v-btn-size" class="sl-val">100 %</span>
++      </label>
++      <label class="fx-row"><input type="checkbox" id="chk-calm"><span><b>Mode sans clignotement</b><em>coupe les animations du bouton et les flammes qui tremblent</em></span></label>
+       <h2>🔊 Sons et musique</h2>
++      <label class="slider-row"><span class="sl-label">Volume</span><input id="t-volume" type="range" min="0" max="100" step="5" value="60" aria-label="Volume des sons"><span id="v-volume" class="sl-val">60 %</span></label>
+       <label class="fx-row"><input type="checkbox" id="chk-sound"><span><b>Sons</b><em>épée, pas, pièges, monstres, trésors</em></span></label>
+-      <label class="fx-row"><input type="checkbox" id="chk-music"><span><b>Musique</b><em>petite musique douce en fond</em></span></label>
++      <label class="fx-row"><input type="checkbox" id="chk-music"><span><b>Musique</b><em>une ambiance différente par donjon</em></span></label>
++      <h2>💾 Sauvegardes de partie</h2>
++      <p class="help-note">Trois emplacements pour garder plusieurs essais. La sauvegarde automatique utilise l'emplacement chargé ou sauvegardé en dernier.</p>
++      <div id="slot-list"></div>
++      <h2>⚒️ Améliorations du chevalier</h2>
++      <p class="help-note">L'or ramassé pendant une partie est mis en banque à la fin. Dépense-le ici : les améliorations servent aux prochaines parties. <b id="meta-info"></b></p>
++      <button id="up-sword" class="wide-btn" type="button">🗡️ Épée</button>
++      <button id="up-armor" class="wide-btn" type="button">❤️ Vie</button>
+       <p class="help-foot">Les 12 effets sont tous actifs en qualité Haut.</p>
+     </div>
+   </div>
+@@ -216,6 +230,7 @@
+     <div class="end-card">
+       <div id="end-title">🏆</div>
+       <p id="end-text"></p>
++      <div id="end-stats"></div>
+       <button id="end-btn" class="wide-btn primary" type="button">🎮 Rejouer</button>
+     </div>
+   </div>

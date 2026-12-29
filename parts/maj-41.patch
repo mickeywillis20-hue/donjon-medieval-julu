@@ -1,0 +1,25 @@
+--- a/styles.css
++++ b/styles.css
+@@ -119,6 +119,15 @@
+ .end-card{width:100%;max-width:520px;margin:0 12px calc(18px + env(safe-area-inset-bottom));background:#1d1410;border:1px solid var(--bd);border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 -10px 40px rgba(0,0,0,.6);touch-action:pan-y}
+ #end-title{font-size:1.5rem;font-weight:800;color:var(--orv)}
+ #end-text{font-size:.92rem;color:var(--dx);line-height:1.5;margin:8px 0 4px}
++#end-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:10px 0 12px;text-align:left;font-size:.84rem}
++#end-stats .st{background:rgba(255,255,255,.05);border:1px solid rgba(255,190,120,.18);border-radius:10px;padding:7px 9px;color:var(--tx)}
++#end-stats .st b{display:block;color:var(--orv);font-size:.96rem}
++#slot-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
++.slot-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,190,120,.14)}
++.slot-row .slot-name{flex:1;min-width:0;font-size:.8rem;font-weight:700;color:var(--tx)}
++.slot-row .slot-name em{display:block;font-style:normal;font-weight:500;font-size:.72rem;color:var(--dx)}
++.slot-row button{min-height:36px;padding:0 9px;border-radius:10px;border:1px solid var(--bd);background:var(--bp);color:var(--tx);font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap}
++.slot-row button:disabled,#btn-undo:disabled,#btn-redo:disabled,#btn-paste:disabled{opacity:.4;cursor:default}
+ #pause{align-items:center}
+ #pause .end-card{margin:0 12px}
+ #pause-title{font-size:1.3rem;font-weight:800;color:var(--orv)}
+@@ -135,5 +144,5 @@
+ 
+ /* ---------- Petits écrans ---------- */
+ @media (max-width:380px){.hud-btn{padding:8px 9px;font-size:.82rem}.stat{padding:3px 7px;font-size:.78rem}.pal-btn{min-width:56px;height:58px}}
+-@media (max-height:700px){.pal-btn{min-width:56px;height:54px}#sel-panel{padding:5px 9px 4px}.slider-row input[type=range]{height:28px}#btn-attack{width:86px;height:86px;font-size:1.8rem}}
++@media (max-height:700px){.pal-btn{min-width:56px;height:54px}#sel-panel{padding:5px 9px 4px}.slider-row input[type=range]{height:28px}#btn-attack{width:calc(86px * var(--btn-size,1));height:calc(86px * var(--btn-size,1));font-size:1.8rem}}
+ @media (min-width:760px){#editor-ui{max-width:760px;left:50%;transform:translateX(-50%)}}

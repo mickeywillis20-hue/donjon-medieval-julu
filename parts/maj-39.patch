@@ -1,0 +1,10 @@
+--- a/styles.css
++++ b/styles.css
+@@ -36,7 +36,6 @@
+ #btn-attack:active,#btn-attack.pressed{transform:scale(.93);filter:brightness(1.12)}
+ @keyframes atkHit{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(.88);filter:brightness(1.6);box-shadow:0 0 0 10px rgba(255,230,150,.45),0 6px 22px rgba(0,0,0,.5),inset 0 -4px 8px rgba(110,50,5,.55)}100%{transform:scale(1);filter:brightness(1)}}
+ #btn-attack.hit{animation:atkHit .22s ease-out}
+-body.mode-editor #joy,body.mode-editor #btn-attack,body.mode-editor #hint,body.mode-editor #minimap{display:none}
+ 
+ /* ---------- Éditeur ---------- */
+ #editor-ui{position:fixed;left:0;right:0;bottom:0;z-index:22;display:none;flex-direction:column;gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}

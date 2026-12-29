@@ -1,0 +1,19 @@
+--- a/styles.css
++++ b/styles.css
+@@ -36,6 +36,16 @@
+ #btn-attack:active,#btn-attack.pressed{transform:scale(.93);filter:brightness(1.12)}
+ @keyframes atkHit{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(.88);filter:brightness(1.6);box-shadow:0 0 0 10px rgba(255,230,150,.45),0 6px 22px rgba(0,0,0,.5),inset 0 -4px 8px rgba(110,50,5,.55)}100%{transform:scale(1);filter:brightness(1)}}
+ #btn-attack.hit{animation:atkHit .22s ease-out}
++body.calm #btn-attack,body.calm #btn-attack.hit,body.calm #toast,body.calm #tuto,body.calm .pal-btn,body.calm #btn-attack *{animation:none!important;transition:none!important}
++body.mode-editor #joy,body.mode-editor #btn-attack,body.mode-editor #hint,body.mode-editor #minimap,body.mode-editor #tuto,body.mode-editor #boss-bar{display:none}
++#boss-bar{position:fixed;top:calc(176px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:17;width:min(280px,42vw);padding:6px 10px;border-radius:12px;background:rgba(18,11,8,.78);border:1px solid rgba(255,190,120,.45);color:var(--tx);font-size:.74rem;font-weight:700;text-align:center;pointer-events:none;backdrop-filter:blur(4px)}
++#boss-bar span{display:block;margin-bottom:4px;color:#ffd9a0}
++.boss-track{height:10px;border-radius:6px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid rgba(255,120,90,.35)}
++#boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff8f5a,#d62828);transition:width .15s linear}
++#tuto{position:fixed;top:calc(232px + env(safe-area-inset-top));left:8px;z-index:18;width:min(260px,56vw);padding:9px 11px;border-radius:14px;background:rgba(24,15,10,.9);border:1px solid rgba(255,190,120,.5);color:var(--tx);font-size:.78rem;line-height:1.35;box-shadow:0 6px 22px rgba(0,0,0,.45);backdrop-filter:blur(4px)}
++#tuto-step{font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;color:#ffcf8a;font-weight:800;margin-bottom:3px}
++#tuto-text{font-weight:600}
++#tuto-skip{margin-top:7px;min-height:34px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,190,120,.35);background:rgba(255,255,255,.08);color:var(--dx);font-size:.74rem;font-weight:700;cursor:pointer}
+ 
+ /* ---------- Éditeur ---------- */
+ #editor-ui{position:fixed;left:0;right:0;bottom:0;z-index:22;display:none;flex-direction:column;gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}

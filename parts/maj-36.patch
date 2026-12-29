@@ -1,0 +1,11 @@
+--- a/index.html
++++ b/index.html
+@@ -137,6 +137,8 @@
+         <li>Touche <b>Éditeur</b> en haut à gauche pour basculer entre jeu et construction.</li>
+         <li><b>Onglets du bas</b> : Salles, Décor, Pièges, Monstres, Trésors. Touche un élément pour le poser.</li>
+         <li><b>Salles</b> : touche une salle (grande salle, couloir, escalier, pont, salle au trésor, salle du trône, cachot, lagune, entrée), puis touche la carte pour la poser. Les murs et les portes se construisent tout seuls autour.</li>
++        <li><b>Glisse une salle ou un élément</b> au doigt pour le déplacer sans le supprimer. Les curseurs règlent <b>Rotation</b>, <b>Hauteur</b> et <b>Échelle</b>.</li>
++        <li><b>↶ Annuler / ↷ Rétablir</b> (ou Ctrl+Z / Ctrl+Y) : reviens en arrière après une erreur. <b>📋 Copier / 📌 Coller</b> : duplique l'élément choisi. <b>🎲 Aléatoire</b> : crée un donjon surprise jouable.</li>
+         <li>🗑️ supprime l'élément choisi. Glisse le fond pour tourner la caméra, pince à deux doigts pour zoomer.</li>
+         <li>Tout est <b>sauvegardé tout seul</b> sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde, <b>↺ Réinitialiser</b> remet le donjon choisi comme au départ.</li>
+         <li><b>🗺️ Quatre donjons</b> : Départ, Château, Caverne et Défi. Change de donjon dans la liste en bas de l'éditeur : chaque donjon garde sa carte.</li>
