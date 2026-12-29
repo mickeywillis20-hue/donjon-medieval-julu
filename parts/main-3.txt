@@ -30,6 +30,16 @@ function updateSelectionRing() {
 
 // ------------------------------------------------------------------ Caméra et soleil
 const _camTarget = new THREE.Vector3(), _camDesired = new THREE.Vector3();
+let camDist = 11.5; // distance réelle de la caméra en jeu (raccourcie quand un mur gêne)
+
+// La caméra peut-elle se tenir à (x, z) sans être dans un mur ou hors du donjon ?
+function cameraOpenAt(x, z) {
+  if (!grid) return true;
+  const cell = worldToCell(x, z);
+  if (cell.c < 0 || cell.r < 0 || cell.c >= GRID || cell.r >= GRID) return false;
+  return grid.roomAt[cell.r * GRID + cell.c] > 0;
+}
+
 function updateCamera(dt) {
   const st = cameraState;
   if (mode === 'play') {
@@ -38,9 +48,19 @@ function updateCamera(dt) {
     const rX = Math.cos(cy), rZ = -Math.sin(cy);
     _camTarget.set(cs.pos.x + rX * 0.55, 2.0, cs.pos.z + rZ * 0.55);
     const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
-    _camDesired.set(_camTarget.x + Math.sin(cy) * cp * st.dist, _camTarget.y + sp * st.dist, _camTarget.z + Math.cos(cy) * cp * st.dist);
+    const dirX = Math.sin(cy) * cp, dirY = sp, dirZ = Math.cos(cy) * cp;
+    // Caméra anti-mur : dans un couloir, on rapproche la caméra pour qu'elle reste dans la salle
+    if (Math.abs(camDist - st.dist) > 6) camDist = st.dist;
+    let want = st.dist;
+    const step = 0.35, minDist = 2.6;
+    for (let d2 = minDist; d2 <= st.dist; d2 += step) {
+      const px2 = _camTarget.x + dirX * d2, pz2 = _camTarget.z + dirZ * d2;
+      if (!cameraOpenAt(px2, pz2)) { want = Math.max(minDist, d2 - step * 1.6); break; }
+    }
+    camDist += (want - camDist) * Math.min(1, (want < camDist ? 16 : 5) * dt);
+    _camDesired.set(_camTarget.x + dirX * camDist, _camTarget.y + dirY * camDist, _camTarget.z + dirZ * camDist);
     if (_camDesired.y < 1.15) _camDesired.y = 1.15;
-    st.pos.lerp(_camDesired, Math.min(1, 9 * dt));
+    st.pos.lerp(_camDesired, Math.min(1, 12 * dt));
     st.target.lerp(_camTarget, Math.min(1, 12 * dt));
     camera.position.copy(st.pos);
     camera.lookAt(st.target.x - rX * 0.05, st.target.y - 0.1, st.target.z - rZ * 0.05);
@@ -408,11 +428,16 @@ function bindUI() {
   const moveJoy = (e) => {
     const r = rectOf();
     let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const max = r.width * 0.36;
-    const d = Math.hypot(dx, dy);
-    if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+    const max = r.width * 0.42;
+    let d = Math.hypot(dx, dy);
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; d = max; }
+    // zone morte puis réponse douce : un petit écart du doigt suffit à marcher
+    const raw = d / max;
+    const eff = raw <= 0.14 ? 0 : Math.min(1, (raw - 0.14) / (1 - 0.14));
     ui.joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    input.right = dx / max; input.fwd = -dy / max; input.joy = true;
+    input.right = eff > 0 ? (dx / d) * eff : 0;
+    input.fwd = eff > 0 ? -(dy / d) * eff : 0;
+    input.joy = true;
   };
   ui.joy.addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation();
@@ -430,13 +455,25 @@ function bindUI() {
   ui.joy.addEventListener('pointercancel', endJoy);
   ui.joy.addEventListener('lostpointercapture', endJoy);
 
-  // Bouton d'attaque (bas droite)
-  const atkDown = (e) => { e.preventDefault(); e.stopPropagation(); attackHeld = true; try { ui.btnAttack.setPointerCapture(e.pointerId); } catch (err) {} };
-  const atkUp = () => { attackHeld = false; };
+  // Le bouton reste « enfoncé » tant que le doigt reste posé (les coups s'enchaînent seuls).
+  let atkId = null;
+  const atkDown = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    atkId = e.pointerId; attackHeld = true;
+    ui.btnAttack.classList.add('pressed');
+    try { ui.btnAttack.setPointerCapture(e.pointerId); } catch (err) {}
+    if (mode === 'play' && runActive && player.attackCd <= 0) startAttack();
+  };
+  const atkUp = (e) => {
+    if (e && e.pointerId !== undefined && atkId !== null && e.pointerId !== atkId) return;
+    atkId = null; attackHeld = false;
+    ui.btnAttack.classList.remove('pressed');
+  };
   ui.btnAttack.addEventListener('pointerdown', atkDown);
   ui.btnAttack.addEventListener('pointerup', atkUp);
   ui.btnAttack.addEventListener('pointercancel', atkUp);
-  ui.btnAttack.addEventListener('lostpointercapture', atkUp);
+  window.addEventListener('blur', () => atkUp());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { atkUp(); endJoy(); } });
 
   // Empêche les glissements de l'interface de tourner la caméra
   for (const id of ['hud', 'editor-ui', 'help', 'quality-panel', 'end']) {
