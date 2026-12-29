@@ -1,0 +1,11 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -383,7 +383,7 @@
+   for (let i = 0; i < 6; i++) {
+     const a = i * Math.PI / 3, cx2 = Math.cos(a) * r, cz2 = Math.sin(a) * r;
+     const candle = new THREE.Mesh(dCyl(), M.bone); candle.scale.set(0.055, 0.3, 0.055); candle.position.set(cx2, 0.2, cz2); candle.castShadow = false; g.add(candle);
+-    const flame = new THREE.Mesh(dCone(), M.fire); flame.scale.set(0.095, 0.3, 0.095); flame.position.set(cx2, 0.36, cz2); flame.castShadow = false; g.add(flame);
++    const flame = new THREE.Mesh(dCone(), M.fire); flame.scale.set(0.095, 0.3, 0.095); flame.position.set(cx2, 0.36, cz2); flame.castShadow = false; flame.userData.flame = true; g.add(flame);
+     const glow = new THREE.Mesh(dSphere(), M.eye); glow.scale.setScalar(0.055); glow.position.set(cx2, 0.42, cz2); glow.castShadow = false; g.add(glow);
+   }
+   group.add(g); return g;

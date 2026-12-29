@@ -1,0 +1,11 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -398,7 +398,7 @@
+     const yy = s === 0 ? 1.98 : 1.78;
+     const cup = new THREE.Mesh(dCyl(), M.gold); cup.scale.set(0.1, 0.14, 0.1); cup.position.set(s * 0.38, yy, 0); g.add(cup);
+     const candle = new THREE.Mesh(dCyl(), M.bone); candle.scale.set(0.045, 0.26, 0.045); candle.position.set(s * 0.38, yy + 0.18, 0); g.add(candle);
+-    const flame = new THREE.Mesh(dCone(), M.fire); flame.scale.set(0.085, 0.28, 0.085); flame.position.set(s * 0.38, yy + 0.3, 0); flame.castShadow = false; g.add(flame);
++    const flame = new THREE.Mesh(dCone(), M.fire); flame.scale.set(0.085, 0.28, 0.085); flame.position.set(s * 0.38, yy + 0.3, 0); flame.castShadow = false; flame.userData.flame = true; g.add(flame);
+   }
+   group.add(g); return g;
+ }

@@ -1,0 +1,11 @@
+--- a/js/world.js
++++ b/js/world.js
+@@ -353,7 +353,7 @@
+ }
+ function addBanner(group, M, mat, x, y, z, ry, w = 1.3, h = 2.35) {
+   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
+-  const cloth = new THREE.Mesh(dUpPlane(), mat); cloth.scale.set(w, h, 1); cloth.receiveShadow = true; g.add(cloth);
++  const cloth = new THREE.Mesh(dUpPlane(), mat); cloth.scale.set(w, h, 1); cloth.receiveShadow = true; cloth.userData.cloth = true; g.add(cloth);
+   const rod = new THREE.Mesh(dCyl(), M.woodDark); rod.rotation.z = Math.PI / 2; rod.scale.set(0.045, w + 0.34, 0.045); rod.position.set(0, h / 2 + 0.06, 0.03); g.add(rod);
+   for (const s of [-1, 1]) { const k = new THREE.Mesh(dSphere(), M.gold); k.scale.setScalar(0.075); k.position.set(s * (w / 2 + 0.17), h / 2 + 0.06, 0.03); g.add(k); }
+   bar(g, M.gold, 0, -h / 2 + 0.04, 0.015, w, 0.075, 0.035);
